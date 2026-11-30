@@ -1,0 +1,28 @@
+\chapter{Letteratura}
+
+\section{Il modello di Kenter}
+
+Il riferimento principale della tesi è l'articolo di \textcite{kenter2015}, ``An Analysis of the Basketball Endgame: When to Foul When Trailing and Leading''. Kenter divide il finale di partita in intervalli di un secondo, durante ogni intervallo la difesa sceglie se fare fallo o difendere normalmente, mentre l'attacco sceglie se tirare o tenere la palla. Il modello comprende il cronometro dei 24 secondi, i rimbalzi offensivi e le palle perse, che avvengono con probabilità fissate, così come le percentuali di tiro sono fissate ai valori mediani stagionali della lega: per la NBA il 75,5\% ai tiri liberi, il 48,0\% da due e il 36,0\% da tre. Ogni fallo manda l'attacco a tirare due liberi: il modello non distingue tra squadra in bonus e squadra non in bonus. Per ogni combinazione di tempo rimasto e punteggio il modello indica la mossa che massimizza la probabilità di vittoria. Secondo l'autore, un fallo scambia in media circa mezzo punto con circa 20 secondi di possesso in più.
+
+Il risultato più noto è la soglia di fallo per la squadra in svantaggio (Figura 2 dell'articolo).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image1.png}
+\caption{Soglia di fallo per la squadra in svantaggio (fonte: \cite{kenter2015}, Figura 2)}
+\end{figure}
+
+Per ogni svantaggio da 0 a 14 punti la figura mostra il tempo rimasto sotto il quale la mossa migliore per la difesa diventa il fallo. La frontiera ha la forma di una scala a gradini quasi regolari, che Kenter approssima con una retta di regressione: una squadra sotto di p punti dovrebbe fare fallo quando restano circa t = 13,82 + 10,32 × p secondi. Secondo l'autore la retta si adatta molto bene agli svantaggi più grandi, ma non vale per quelli di 1 o 2 punti, per i quali il riferimento è 30 secondi o meno. Nello stesso passo Kenter scrive che una squadra sotto di 5 dovrebbe fare fallo con circa 45 secondi rimasti e una sotto di 8 con circa 90. Sono valori diversi da quelli della retta (65,42 e 96,38 secondi), che in questa tesi servono per un controllo di sensibilità (paragrafo 5.4). La figura indica una zona di ``very little chance of comeback'', in cui la rimonta è comunque molto improbabile.
+
+Per verificare il modello Kenter usa i play-by-play NBA dalla stagione 2007-08 alla 2013-14 e confronta le probabilità di vittoria previste con quelle osservate. Osserva che la soglia arriva ``much earlier than most NBA teams ever consider fouling'', cioè molto prima del momento in cui le squadre NBA prendono in considerazione il fallo. Stima anche che, per molte squadre che nel corso della stagione ottengono circa il 50\% di vittorie, eseguire il gioco ottimale nei finali di partita varrebbe in media 1-2 successi in più a stagione (stima riferita alla stagione 2009-10).
+
+\section{Altri lavori sulle scelte di fine partita}
+
+Un secondo filone valuta le decisioni di fine partita con modelli statistici della probabilità di vittoria. \textcite{mcfarlane2019} stima con la regressione logistica la probabilità di vittoria negli ultimi tre minuti (stagioni dal 2011-12 al 2014-15) e la usa per valutare due scelte dell'attacco (tiro da due o da tre) e una della difesa (fallo intenzionale o no); la distanza dalla scelta migliore è riassunta in un indicatore, l'End-of-game Tactics Metric. Per la squadra in svantaggio il suo modello indica che il fallo diventa la scelta migliore con 36, 48, 61 e 74 secondi rimasti per svantaggi di 1, 2, 3 e 4 punti: soglie ancora più anticipate di quelle di Kenter (30 s; 30 s; 44,78 s; 55,10 s). Nemmeno McFarlane le confronta con il momento in cui le squadre fanno davvero fallo.
+
+\textcite{skinner2015} discutono le strategie ottimali nella pallacanestro e trattano il fallo intenzionale tra le scelte che cambiano la variabilità del risultato: conta la gestione del rischio, non solo il valore medio dei punti. \textcite{secilmis2025} studiano l'ultimo possesso delle partite punto a punto, cioè chi tira e con quale tipo di tiro. Sebbene lo studio non analizzi direttamente i falli intenzionali, conferma come l'ottimizzazione delle scelte nei possessi conclusivi resti un ambito di indagine rilevante nella letteratura recente.
+
+\section{I metodi statistici}
+
+I modelli del capitolo 6 sono metodi classici di classificazione, cioè la regressione logistica, l'analisi discriminante lineare e quadratica, gli alberi di classificazione, il k-NN e la random forest, e per la loro descrizione il riferimento è \textcite{james2021}, che li tratta tutti con applicazioni in R. Poiché il fallo è un evento raro, l'accuratezza globale è un indicatore poco informativo e i modelli si valutano soprattutto con la curva ROC e con l'area sotto la curva (AUC); i metodi e le misure di valutazione sono descritti in dettaglio nei paragrafi 6.2-6.5.
+

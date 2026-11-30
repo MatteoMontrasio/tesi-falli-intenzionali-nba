@@ -1,0 +1,11 @@
+Nella pallacanestro, quando una squadra si trova in svantaggio nei possessi finali di una partita, può decidere di provare a recuperare lo svantaggio ricorrendo ai falli intenzionali. L'idea è concedere dei tiri liberi agli avversari, sperando che li sbaglino, per tornare il più velocemente possibile in possesso del pallone e segnare, possibilmente da tre.
+
+Questa tesi studia quando le squadre NBA ricorrono a questa strategia, quanto il loro comportamento si discosti da un riferimento teorico e quanto la scelta sia prevedibile. In particolare, come riferimento è stata scelta la soglia di \textcite{kenter2015}, secondo cui il tempo rimasto sotto il quale, con p punti di svantaggio, conviene iniziare a fare fallo è: t(p) = 13,82 + 10,32 × p secondi.
+
+I dati sono i play-by-play della regular season NBA dal 2022-23 al 2025-26. L'analisi riguarda gli ultimi 2 minuti del quarto quarto e dei supplementari, con la squadra in svantaggio di 1-9 punti. Poiché l'etichetta di fallo intenzionale dipende da chi compila il play-by-play, si usano due definizioni: una stretta, con i soli falli etichettati come Personal Take Foul, e una estesa, che aggiunge i falli commessi nei primi 5 secondi dell'azione.
+
+Dalle analisi emerge che le squadre fanno fallo molto più tardi di quanto indichi la soglia, che anche quando essa è superata continuano a difendere normalmente, e addirittura che molte squadre terminano la partita senza ricorrere mai ai falli intenzionali.
+
+La scelta di iniziare a fare fallo è stata poi prevista con sei metodi di classificazione: i migliori la prevedono bene, con un'AUC intorno a 0,90 sul test, e il migliore risulta essere la regressione logistica. Le variabili più importanti sono il tempo rimasto e lo svantaggio, e i risultati sono stabili tra le stagioni e tra le due definizioni.
+
+Nel complesso, i risultati mostrano che il ricorso al fallo intenzionale segue schemi ricorrenti e facilmente modellabili, pur avvenendo con un netto ritardo rispetto alle indicazioni del modello teorico di riferimento.

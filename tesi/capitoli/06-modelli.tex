@@ -1,0 +1,713 @@
+\chapter{Modelli predittivi}
+
+Questo capitolo permette di comprendere da quali variabili dipenda la scelta della squadra in svantaggio di iniziare a fare fallo e quanto questa scelta sia prevedibile. Si confrontano sei metodi di classificazione: regressione logistica, analisi discriminante lineare e quadratica, albero di classificazione, k-NN e random forest.
+
+\section{Il problema di classificazione e la divisione dei dati}
+
+L'unità statistica è il possesso in cui la squadra sotto di 1-9 punti difende negli ultimi 2 minuti, fino al primo fallo intenzionale del periodo compreso (lo stesso campione delle curve del capitolo 5). La risposta y vale 1 se in quel possesso la squadra in svantaggio commette un fallo intenzionale, 0 altrimenti. Le variabili esplicative sono sei:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{sec\_inizio}: secondi rimasti a inizio possesso;
+\item
+  \textbf{svantaggio}: punti sotto (da 1 a 9);
+\item
+  \textbf{d\_kenter}: sec\_inizio meno la soglia di Kenter per quello svantaggio (negativo = oltre la soglia);
+\item
+  \textbf{bonus}: 1 se un fallo manda l'avversario ai liberi;
+\item
+  \textbf{stagione}: dalla 2022-23 alla 2025-26 (nei dati codificata con l'anno di fine stagione, da 2023 a 2026);
+\item
+  \textbf{supplementare}: 1 se il possesso è in un tempo supplementare.
+\end{itemize}
+
+La variabile d\_kenter è una combinazione esatta di tempo e svantaggio: nella logistica e nell'analisi discriminante sarebbe ridondante e non entra. È utile invece all'albero e alla random forest, che dividono lo spazio con soglie su una variabile alla volta e faticherebbero a rappresentare una frontiera obliqua come quella di Kenter. Anche il k-NN usa tutte e sei le variabili: poiché d\_kenter dipende dal tempo e dallo svantaggio, nella distanza euclidea queste due informazioni pesano più delle altre, il che è coerente con il loro ruolo centrale nella scelta di fare fallo, ma rende il k-NN meno sensibile al bonus, alla stagione e ai supplementari. Nella logistica lo svantaggio e la stagione entrano come fattori, mentre nell'analisi discriminante, nell'albero, nel k-NN e nella random forest entrano come variabili numeriche: in questi modelli la stagione è quindi trattata come un andamento lineare nel tempo.
+
+Il fallo è un evento raro: con la stretta avviene nell'11,1\% dei possessi, con l'estesa nel 16,6\%. Un classificatore che rispondesse sempre ``nessun fallo'' avrebbe quindi un'accuratezza dell'88,9\% con la stretta; per questo l'accuratezza non può essere la misura principale.
+
+Per stimare e valutare i modelli i possessi vanno divisi in training e test. I possessi della stessa partita sono dipendenti (stesse squadre, stessi giocatori, stessa situazione di punteggio). Per questo la divisione tra training e test è fatta \textbf{per partita}: il 75\% delle partite va nel training e il 25\% nel test, con la stessa divisione per le due definizioni (Tabella 6.1). Anche la validazione incrociata usata per scegliere i parametri divide il training in 10 gruppi di partite.
+
+\begin{longtable}[]{@{}llllll@{}}
+\caption{Campione di training e test.}\tabularnewline
+\toprule\noalign{}
+Definizione & Parte & Partite & Possessi & Falli & Quota falli \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Definizione & Parte & Partite & Possessi & Falli & Quota falli \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+stretta & training & 2.074 & 8.648 & 950 & 11,0\% \\
+stretta & test & 691 & 2.861 & 325 & 11,4\% \\
+estesa & training & 2.074 & 7.998 & 1.320 & 16,5\% \\
+estesa & test & 691 & 2.641 & 448 & 17,0\% \\
+\end{longtable}
+
+Con l'estesa i possessi sono meno numerosi perché la squadra arriva prima al primo fallo del periodo, e i possessi successivi escono dal campione.
+
+\section{La valutazione dei modelli}
+
+In seguito si confrontano sei metodi di classificazione: la regressione logistica e l'analisi discriminante lineare e quadratica (paragrafo 6.3), l'albero di classificazione (6.4), il k-NN e la random forest (6.5). Ognuno di questi metodi stima, per ogni possesso, la probabilità che la squadra in svantaggio inizi a fare fallo; bisogna scegliere quale tra essi svolga meglio questa funzione, per farlo verranno confrontati con misure comuni.
+
+Ogni modello restituisce, per ciascun possesso, una probabilità di fallo compresa tra 0 e 1. Per passare da questa probabilità a una previsione si fissa una soglia: se la probabilità stimata è maggiore della soglia, il possesso viene classificato come possesso con fallo, altrimenti come possesso senza fallo. La \textbf{curva ROC} mostra cosa succede al variare della soglia: riporta la sensibilità, cioè la quota di falli riconosciuti (veri positivi ÷ falli), contro 1 − specificità, cioè la quota di possessi senza fallo classificati come falli. L'\textbf{AUC}, l'area sotto la curva, riassume la curva in un solo numero, rappresenta quindi la probabilità che un possesso con fallo scelto a caso riceva una probabilità stimata più alta di un possesso senza fallo scelto a caso. Vale 0,5 per un classificatore casuale e 1 per uno perfetto, e si calcola con la statistica di Mann-Whitney.
+
+L'AUC guarda solo l'ordine dei possessi, mentre per valutare anche quanto le probabilità stimate siano vicine all'esito osservato si usa la \textbf{log-loss}, la media sui possessi del test di \(-[y \ln p + (1 - y) \ln(1 - p)]\), dove p è la probabilità stimata di fallo: è tanto più bassa quanto migliori sono le stime. Una probabilità stimata esattamente uguale a 0 per un possesso con fallo darebbe una log-loss infinita; in questi casi la probabilità è portata a \(10^{-15}\), e il singolo possesso pesa sulla log-loss circa 34,5.
+
+Infine si guardano gli errori a una soglia fissata. Le matrici di confusione sono riportate con due soglie, 0,5 e la soglia che massimizza la somma di sensibilità e specificità (indice di Youden). Quest'ultima è scelta sulle previsioni fuori campione del training (validazione incrociata; out-of-bag per la random forest), così il test non serve a sceglierla. Un grafico mostra come cambiano l'errore totale, i falsi negativi e i falsi positivi al variare della soglia, e per ogni modello si confrontano errore e AUC su training e test, per vedere quanto il modello si adatta troppo al training.
+
+Accanto ai sei metodi si stima anche un modello di riferimento, ossia una logistica con il solo tempo rimasto (tempo e tempo al quadrato), senza le altre variabili, utile per avere un termine di confronto che serve a capire quanta parte della capacità predittiva venga dal solo tempo (paragrafo 6.7).
+
+\section{Regressione logistica e analisi discriminante}
+
+La regressione logistica è il modello già usato per le curve del paragrafo 5.3, dove sono spiegati il logit e l'odds; i coefficienti si stimano per massima verosimiglianza. Qui serve in più l'odds ratio, \(\exp(\beta_j)\), che confronta l'odds in due situazioni che differiscono solo per il valore di una variabile, a parità di tutte le altre. Se è maggiore di 1 la variabile aumenta la propensione a fare fallo, se è minore di 1 la riduce, se è vicino a 1 non ha effetto. L'odds ratio non dice però di quanto cambia la probabilità, avere un odds doppio non corrisponde ad avere una probabilità doppia.
+
+La specificazione adottata è tempo e tempo al quadrato in interazione con lo svantaggio, più bonus, stagione e supplementare. L'effetto del tempo e dello svantaggio è quello descritto dalle curve del capitolo 5, la Tabella 6.2 riporta gli odds ratio delle altre variabili, stimati come le curve su tutto il campione.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Odds ratio della regressione logistica (riferimenti: avversario non in bonus, stagione 2022-23, tempi regolamentari).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Variabile
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: OR (IC 95\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+p-value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: OR (IC 95\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+p-value
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Variabile
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: OR (IC 95\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+p-value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: OR (IC 95\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+p-value
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bonus & 0,621 (0,527-0,732) & \textless{} 0,001 & 0,790 (0,684-0,913) & 0,001 \\
+stagione 2023-24 & 1,029 (0,855-1,239) & 0,760 & 0,975 (0,819-1,160) & 0,773 \\
+stagione 2024-25 & 0,880 (0,728-1,062) & 0,183 & 1,042 (0,874-1,241) & 0,649 \\
+stagione 2025-26 & 0,803 (0,662-0,973) & 0,026 & 1,022 (0,855-1,221) & 0,810 \\
+supplementare & 0,720 (0,565-0,918) & 0,008 & 0,773 (0,615-0,971) & 0,027 \\
+\end{longtable}
+
+Il bonus e il supplementare hanno un effetto significativo al 5\% con entrambe le definizioni, essendo i loro p-value sotto lo 0,05. Quando l'avversario è già in bonus l'odds di fare fallo è più basso del 37,9\% con la stretta e del 21,0\% con l'estesa, questo risultato è coerente con il costo del fallo: se l'avversario non è in bonus il fallo ferma il cronometro senza concedere liberi, e viene usato più volentieri. Nei supplementari l'odds è più basso del 28,0\% con la stretta e del 22,7\% con l'estesa, ma il dato non ha una spiegazione evidente, potrebbe essere dovuto ad aspetti non misurati del modello, d'altronde il supplementare è un momento molto particolare di una partita. La stagione 2025-26 ha un odds più basso del 19,7\% solo con la stretta, con l'estesa non ci sono differenze tra stagioni: è lo stesso risultato del capitolo 4, il calo dei falli etichettati riflette un cambiamento nella registrazione, non nel comportamento delle squadre.
+
+La collinearità tra le variabili è trascurabile: i fattori di inflazione della varianza (VIF), calcolati regredendo ciascuna variabile esplicativa (tempo, svantaggio, bonus, stagione, supplementare) sulle altre, sono tutti tra 1,00 e 1,12.
+
+Accanto alla logistica si stimano l'analisi discriminante lineare e quella quadratica. L'analisi discriminante, invece di stimare direttamente la probabilità di fallo, descrive come sono distribuite le variabili nei possessi con fallo e in quelli senza, come due nuvole di punti di cui stima il centro e la dispersione. Per un nuovo possesso valuta quanto sia plausibile che appartenga all'una o all'altra nuvola e combina questa plausibilità con la frequenza delle due classi con il teorema di Bayes; poiché i falli sono rari, un possesso deve somigliare molto di più a quelli con fallo per essere classificato come fallo. L'analisi discriminante lineare (LDA) assume che le due nuvole abbiano una distribuzione normale con la stessa forma, cioè la stessa matrice di varianze e covarianze, e la frontiera tra le classi è lineare, mentre l'analisi discriminante quadratica (QDA) lascia a ciascuna nuvola la sua forma e la frontiera diventa quadratica: è più flessibile, ma ha più parametri da stimare.
+
+Nel progetto le probabilità a priori sono le quote delle due classi nel training e le variabili sono cinque: tempo, svantaggio, bonus, stagione, supplementare (d\_kenter non entra, come nella logistica). L'ipotesi di normalità è una forzatura per bonus e supplementare, che valgono solo 0 o 1: i due metodi sono quindi giudicati per come prevedono, non per le loro ipotesi.
+
+A differenza degli altri metodi, l'analisi discriminante non ha parametri da scegliere, una volta fissate le variabili e le probabilità a priori medie e matrici di varianze e covarianze si stimano direttamente sul training.
+
+Dei due metodi, la quadratica è quella che prevede meglio. Sul test ha un'AUC di 0,887 con la definizione stretta e di 0,893 con l'estesa, mentre la lineare si ferma a 0,839 e 0,871. La differenza dipende dalla forma della frontiera: la propensione al fallo non cresce in modo lineare con il passare del tempo, e una frontiera curva riesce a seguirla meglio di una retta. Il limite della lineare si vede soprattutto con tre possessi di svantaggio, dove con la stretta l'AUC scende a 0,726.
+
+Con la soglia 0,5 i due metodi riconoscono pochi falli: nel test della stretta la lineare ne individua 8 su 325 (2,5\%) e la quadratica 100 (30,8\%). Questo non contraddice i valori dell'AUC, che dice se i possessi con fallo ricevono in genere probabilità più alte di quelli senza, ma poiché i falli sono rari le probabilità stimate restano basse anche per i possessi con fallo e superano raramente 0,5. Abbassando la soglia a quella di Youden, la sensibilità sale all'85,5\% per la lineare e all'88,3\% per la quadratica.
+
+Entrambi i metodi mostrano un sovradattamento contenuto: con la stretta l'AUC passa da 0,860 sul training a 0,839 sul test per la lineare e da 0,904 a 0,887 per la quadratica. Anche stimati sulle prime tre stagioni e provati sulla 2025-26 danno risultati simili (0,845 e 0,890).
+
+\section{Albero di classificazione}
+
+L'albero divide i possessi con una serie di domande sì/no e a ogni passo sceglie la domanda che separa meglio i possessi con fallo da quelli senza, cioè quella che rende i due gruppi più omogenei secondo l'indice di Gini, \(1 - \sum_k p_k^2\). Si arriva così a delle foglie, e la probabilità stimata di fallo in una foglia è la quota di falli tra i possessi del training che vi finiscono. Un albero molto grande si adatta troppo al training, per questo lo si fa crescere e poi lo si pota, togliendo le divisioni che non migliorano l'errore su dati nuovi. Il principale vantaggio di questo approccio risiede nell'elevata interpretabilità, poiché ciascun nodo terminale definisce una regola decisionale esplicita.
+
+L'albero è fatto crescere con parametro di complessità cp = 0,0005, e la potatura si sceglie con la validazione incrociata per partita usando due regole: quella dell'errore di validazione più basso (il criterio più usato) e quella dell'errore minimo più un errore standard (regola 1-SE), che sceglie l'albero più piccolo il cui errore di validazione è al massimo l'errore minimo più il suo errore standard. Come albero principale si tiene quello della regola 1-SE, che prevede come l'altro ma è più piccolo e più facile da interpretare.
+
+La Tabella 6.3 riporta le righe principali della tabella di potatura. Per ogni albero della sequenza, xerror è l'errore di validazione incrociata diviso per l'errore dell'albero senza divisioni.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\caption{Scelta della complessità dell'albero (righe principali della tabella di potatura; xerror = errore relativo di validazione incrociata).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+cp
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Divisioni
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore relativo training
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xerror
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore standard
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Scelta
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+cp
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Divisioni
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore relativo training
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xerror
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore standard
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Scelta
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+stretta & 0,00561 & 0 & 1,000 & 1,000 & 0,031 & \\
+stretta & 0,00526 & 12 & 0,884 & 0,976 & 0,030 & minimo + un errore standard \\
+stretta & 0,00474 & 14 & 0,874 & 0,964 & 0,030 & \\
+stretta & 0,00456 & 16 & 0,864 & 0,966 & 0,030 & \\
+stretta & \textbf{0,00316} & \textbf{19} & 0,851 & 0,953 & 0,030 & errore minimo \\
+stretta & 0,00211 & 24 & 0,832 & 0,976 & 0,030 & \\
+estesa & 0,03409 & 4 & 0,688 & 0,742 & 0,022 & \\
+estesa & 0,01023 & 5 & 0,654 & 0,672 & 0,021 & minimo + un errore standard \\
+estesa & 0,00455 & 7 & 0,633 & 0,677 & 0,021 & \\
+estesa & 0,00182 & 18 & 0,604 & 0,667 & 0,021 & \\
+estesa & \textbf{0,00104} & \textbf{27} & 0,583 & 0,665 & 0,021 & errore minimo \\
+estesa & 0,00101 & 35 & 0,574 & 0,670 & 0,021 & \\
+\end{longtable}
+
+Con la stretta l'errore minimo di validazione è 0,95263 e si ottiene con 19 divisioni, cioè 20 foglie, con l'estesa è 0,66515, con 27 divisioni, cioè 28 foglie. Sono gli alberi scelti con la regola dell'errore minimo.
+
+La regola dell'errore minimo più un errore standard porta ad alberi più piccoli. Con la stretta l'errore standard del minimo è 0,02996: il limite è 0,98259 e l'albero più piccolo sotto il limite ha 12 divisioni (xerror 0,97579), cioè 13 foglie. Con l'estesa l'errore standard è 0,02118 e il limite è 0,68633: l'albero con 4 divisioni (0,74242) è sopra, quello con 5 divisioni (0,67197) è sotto, e ha 6 foglie. La Tabella 6.4 confronta i due alberi.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\caption{I due alberi a confronto (errore di classificazione con soglia 0,5).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Regola
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Foglie
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore training
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore validazione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AUC test
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Regola
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Foglie
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore training
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore validazione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Errore test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AUC test
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+stretta & errore minimo & 20 & 9,34\% & 10,46\% & 11,92\% & 0,821 \\
+stretta & minimo + un errore standard & 13 & 9,71\% & 10,72\% & 11,53\% & 0,823 \\
+estesa & errore minimo & 28 & 9,61\% & 10,98\% & 12,00\% & 0,847 \\
+estesa & minimo + un errore standard & 6 & 10,79\% & 11,09\% & 11,78\% & 0,844 \\
+\end{longtable}
+
+I due alberi prevedono allo stesso modo, infatti l'AUC sul test differisce di pochi millesimi (0,821 contro 0,823 con la stretta, 0,847 contro 0,844 con l'estesa) e l'albero più piccolo sbaglia anzi un po' meno sul test (con la stretta 11,53\% contro 11,92\%, con l'estesa 11,78\% contro 12,00\%). La differenza è nella leggibilità, soprattutto con l'estesa, avendo 6 foglie contro 28, e per questo come albero principale si tiene quello scelto con la regola 1-SE.
+
+La Figura 6.1 mostra l'errore di classificazione al crescere delle foglie. L'errore sul training scende sempre: con la stretta dal 10,99\% dell'albero senza divisioni al 7,82\% con 102 foglie. L'errore sul test invece non scende: con la stretta sale dall'11,36\% al 12,90\%; con l'estesa tocca il minimo tra 5 e 8 foglie (tra l'11,66\% e l'11,78\%) e poi risale fino al 12,04\%. È il sovradattamento: oltre una certa dimensione l'albero impara particolarità del training che non si ritrovano in dati nuovi.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image8.png}
+\caption{Errore di classificazione dell'albero al crescere delle foglie, su training, validazione incrociata e test. Le linee tratteggiate indicano i due alberi scelti.}
+\end{figure}
+
+Con la stretta l'albero migliora poco rispetto all'albero senza divisioni, l'errore di validazione scende solo da 1,000 a 0,953, cioè del 4,7\%, e sul test l'albero con 20 foglie sbaglia l'11,92\% dei possessi contro l'11,36\% dell'albero senza divisioni, che risponde sempre ``no''. Con un evento raro, infatti, quasi tutte le foglie contengono meno del 50\% di falli e classificano ``no'': una divisione riduce poco l'errore di classificazione anche quando separa bene i possessi a rischio. Nonostante i limiti nella classificazione binaria a soglia fissa, il modello conserva una discreta capacità discriminante (AUC pari a 0,821) e offre una rappresentazione immediata delle interazioni tra le variabili. Con l'estesa, dove i falli sono più frequenti, l'errore di validazione scende a 0,665, cioè del 33,5\%.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image9.png}
+\caption{Albero di classificazione con 13 foglie, definizione stretta (regola dell'errore minimo più un errore standard; training). In ogni nodo: classe prevista (no/sì) e numero di possessi senza fallo / con fallo; il ramo di sinistra è quello in cui la condizione è vera.}
+\end{figure}
+
+La Figura 6.2 mostra l'albero con 13 foglie della definizione stretta, cioè l'albero principale. Le prime divisioni sono le stesse nei due alberi e con le due definizioni, e si leggono facilmente. Con la stretta, sul training:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{sec\_inizio ≥ 38,15}: 6.079 possessi, solo il 2,4\% con fallo. Prima degli ultimi 38 secondi le squadre quasi non fanno fallo, qualunque sia lo svantaggio.
+\item
+  Negli ultimi 38 secondi (2.569 possessi, 31,3\% con fallo) la prima divisione è \textbf{d\_kenter \textless{} −62,78}, cioè la soglia è passata da più di un minuto: 602 possessi, 11,8\% con fallo. Sono gli svantaggi grandi con poco tempo, la zona in cui la partita è persa.
+\item
+  \textbf{d\_kenter ≥ −3,35}, cioè la soglia non è ancora passata o è appena passata: 215 possessi, 7,0\% con fallo. Sono soprattutto gli svantaggi di 1-2 punti tra 27 e 38 secondi.
+\item
+  \textbf{sec\_inizio \textless{} 2,15}: 137 possessi, 14,6\% con fallo. Negli ultimi 2 secondi un fallo serve a poco.
+\item
+  Nei 1.615 possessi restanti la quota di falli è del 43,2\%, e le foglie successive separano per tempo, bonus e stagione. Le foglie in cui più della metà dei possessi ha un fallo si trovano quasi tutte negli ultimi 28 secondi, con la soglia passata da 4-49 secondi (d\_kenter tra −49 e −4); fa eccezione una piccola foglia di 36 possessi in cui l'avversario non è in bonus.
+\end{enumerate}
+
+L'albero dell'estesa ha la stessa struttura: prima sec\_inizio ≥ 39,15 (4,8\% con fallo), poi d\_kenter ≥ −3,85 (11,5\%) e d\_kenter \textless{} −66,85 (21,2\%); la foglia più grande con prevalenza di falli comprende i possessi che iniziano tra 2,8 e 27,75 secondi dalla fine (961 possessi, 73,8\% con fallo). Le divisioni su d\_kenter confermano per un'altra via il risultato del capitolo 5: la probabilità di fallo non è alta quando la soglia è appena passata, ma solo quando è passata da alcuni secondi e da meno di un minuto circa, e restano meno di 28-39 secondi.
+
+\section{k-NN e random forest}
+
+I due metodi più flessibili tra quelli considerati sono il k-NN e la random forest. Il k-NN cerca nel training, per ogni nuovo possesso, i k possessi più simili, i suoi vicini, e stima la probabilità di fallo come la quota di falli tra questi. La somiglianza si misura con la distanza euclidea sulle variabili standardizzate, cioè portate a media 0 e varianza 1, perché senza standardizzazione i secondi, che vanno da 0 a 120, peserebbero molto più del bonus, che vale 0 o 1. Il numero di vicini regola il compromesso tra distorsione e varianza: con k piccolo il modello segue i dati da vicino ma è instabile, con k grande le previsioni sono più stabili ma più lisce.
+
+Per scegliere k sono stati provati i valori tra 3 e 50 con la validazione incrociata per partita ed è stato tenuto quello con l'errore di classificazione più basso (soglia 0,5); a parità di errore si prende il k più alto. Sia la scelta di k sia la potatura dell'albero usano quindi l'errore di classificazione con soglia 0,5, il criterio standard per questi metodi. Con un evento raro questa misura distingue poco tra modelli diversi, e una scelta basata sull'AUC o sulla log-loss in validazione incrociata sarebbe un'alternativa; qui, però, l'errore cambia pochissimo in un ampio intervallo di k (Tabella 6.5) e i due alberi scelti hanno un'AUC sul test quasi uguale, per cui il criterio pesa poco sui risultati.
+
+La Tabella 6.5 e la Figura 6.3 riportano l'errore di classificazione in validazione incrociata al variare di k.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}@{}}
+\caption{Validazione incrociata per k (errore di classificazione con soglia 0,5 sulle previsioni fuori campione dei 10 gruppi di partite; alcuni dei 48 valori di k provati, da 3 a 50).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+11
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+15
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+20
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+31
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+41
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+50
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+11
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+15
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+20
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+31
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+41
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+50
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Stretta & 12,03\% & 11,22\% & 11,14\% & 10,87\% & 10,66\% & 10,73\% & 10,77\% & 10,88\% & 11,03\% \\
+Estesa & 13,09\% & 12,22\% & 12,07\% & 11,94\% & 11,74\% & 11,50\% & 11,92\% & 11,89\% & 11,83\% \\
+\end{longtable}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image10.png}
+\caption{Errore di classificazione del k-NN in validazione incrociata al variare di k. Il punto arancione indica il k scelto.}
+\end{figure}
+
+Con k piccolo l'errore è alto, ogni previsione si basa su pochi vicini ed è instabile. L'errore scende fino a k = 15 con la stretta (10,66\%) e fino a k = 20 con l'estesa (11,50\%), poi risale lentamente, perché con troppi vicini si mescolano situazioni diverse. Per il k-NN si sceglie quindi k = 15 con la stretta e k = 20 con l'estesa.
+
+Vale però la pena evidenziare come con la stretta, tra k = 11 e k = 41 l'errore resta tra il 10,66\% e il 10,88\%, con l'estesa, tra k = 11 e k = 50, tra l'11,50\% e l'11,94\%. Le prestazioni del classificatore risultano dunque sostanzialmente insensibili alla scelta puntuale del parametro k all'interno di questi intervalli.
+
+Il secondo metodo flessibile è la random forest, che combina molti alberi di classificazione. Ogni albero è stimato su un campione bootstrap del training, cioè estratto con reinserimento, e a ogni divisione sceglie solo tra un sottoinsieme casuale delle variabili, in modo che gli alberi siano diversi tra loro e mediarli riduce la varianza del singolo albero. La probabilità stimata di fallo è la quota di alberi che votano ``fallo'', i possessi rimasti fuori dal campione di un albero (out-of-bag) permettono di stimare l'errore senza usare il test.
+
+La foresta stimata è composta da 500 alberi e a ogni divisione sceglie tra 2 variabili su 6, il valore predefinito per la classificazione (la parte intera della radice quadrata del numero di variabili). L'importanza di ogni variabile si misura in due modi: con la diminuzione media dell'accuratezza quando i suoi valori vengono permutati a caso e con la diminuzione media dell'indice di Gini nelle divisioni che la usano.
+
+La Tabella 6.6 e la Figura 6.4 riportano l'importanza delle sei variabili secondo le due misure descritte sopra.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Importanza delle variabili nella random forest.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Variabile
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: diminuzione accuratezza
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: diminuzione Gini
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: diminuzione accuratezza
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: diminuzione Gini
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Variabile
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: diminuzione accuratezza
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: diminuzione Gini
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: diminuzione accuratezza
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: diminuzione Gini
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+sec\_inizio & 44,2 & 490,6 & 66,9 & 772,8 \\
+d\_kenter & 39,8 & 438,3 & 50,5 & 587,9 \\
+svantaggio & 34,3 & 100,3 & 43,8 & 142,0 \\
+bonus & 26,7 & 27,3 & 9,1 & 32,3 \\
+stagione & 6,9 & 67,8 & 0,8 & 80,7 \\
+supplementare & −0,3 & 21,0 & 3,3 & 22,9 \\
+\end{longtable}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image11.png}
+\caption{Importanza delle variabili nella random forest.}
+\end{figure}
+
+Con entrambe le misure le variabili più importanti sono il tempo rimasto e la distanza dalla soglia di Kenter, seguite dallo svantaggio. Il bonus conta molto di più con la stretta che con l'estesa (26,7 contro 9,1), come nella logistica, la stagione ha un'importanza quasi nulla con l'estesa (0,8: permutarla non peggiora quasi le previsioni), un altro indizio che le differenze tra stagioni riguardino le etichette. La diminuzione di Gini favorisce le variabili continue con molti valori possibili (sec\_inizio e d\_kenter) e va quindi letta insieme alla diminuzione di accuratezza.
+
+\section{Confronto sul test}
+
+I modelli, con i parametri scelti sul training, sono confrontati sul test: prima con l'AUC e la log-loss (Tabella 6.7 e Figura 6.5), poi con le matrici di confusione (Tabella 6.8 e Figura 6.6) e con il confronto tra training e test (Tabella 6.9).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{AUC e log-loss sul test.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modello
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: log-loss
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: log-loss
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modello
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: log-loss
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: log-loss
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Regressione logistica & 0,898 & 0,233 & 0,897 & 0,296 \\
+Analisi discriminante quadratica & 0,887 & 0,247 & 0,893 & 0,308 \\
+Random forest & 0,868 & 0,402 & 0,882 & 0,541 \\
+k-NN (k = 15 stretta, 20 estesa) & 0,865 & 0,438 & 0,894 & 0,454 \\
+Analisi discriminante lineare & 0,839 & 0,274 & 0,871 & 0,316 \\
+Albero, errore minimo & 0,821 & 0,273 & 0,847 & 0,308 \\
+Albero, minimo + un errore standard & 0,823 & 0,270 & 0,844 & 0,303 \\
+Riferimento: a tutti la quota di falli del training & 0,500 & 0,354 & 0,500 & 0,455 \\
+\end{longtable}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image12.png}
+\caption{Curve ROC sul test.}
+\end{figure}
+
+Con entrambe le definizioni, l'AUC più alta è quella della regressione logistica, seguita dall'analisi discriminante quadratica, che raggiunge 0,887 con la stretta e 0,893 con l'estesa, mentre il k-NN si colloca tra le due con l'estesa (0,894) ma resta indietro con la stretta (0,865). L'analisi discriminante lineare è più debole, con 0,839 sulla stretta, perché separa le classi con una frontiera lineare mentre l'effetto del tempo sulla propensione al fallo non lo è; la quadratica, grazie alla sua frontiera curva, e la logistica, grazie al termine al quadrato scelto nel capitolo 5, riescono invece a seguire meglio l'andamento dei dati. L'albero è il modello più debole e con la stretta perde 0,077 di AUC rispetto alla logistica. Il risultato non sorprende, perché la logistica ha già la forma adatta ai dati, cioè una curva per ogni livello di svantaggio, e con così poche variabili i modelli più flessibili non trovano altra struttura da sfruttare. Per dare un'idea dell'ordine di grandezza, un'AUC di circa 0,90 significa che, presi a caso un possesso con fallo e uno senza, il modello assegna la probabilità più alta al primo in circa 90 casi su 100.
+
+La log-loss ordina i modelli in modo diverso: logistica, analisi discriminante e alberi stanno tutti sotto il riferimento, cioè la log-loss che si ottiene assegnando a ogni possesso la quota di falli del training (0,354 con la stretta). k-NN e random forest stanno sopra (0,438 e 0,402), pur avendo un'AUC migliore dell'analisi discriminante lineare e dell'albero. Dipende da pochi possessi. Nel test della stretta il k-NN assegna probabilità 0 a 18 possessi in cui poi c'è stato un fallo (tutti i 15 vicini erano senza fallo), mentre la random forest fa lo stesso con 12 possessi. Ognuno di questi possessi pesa sulla log-loss come centinaia di possessi stimati bene, e così pochi casi bastano a spostarla molto: per il k-NN valgono da soli 0,217, circa metà della sua log-loss, e togliendoli il valore scenderebbe a 0,221, sotto quello della logistica (0,233); per la random forest valgono 0,145. Con l'estesa i possessi di questo tipo sono 15 per il k-NN e 19 per la random forest, su 2.641. La log-loss punisce quindi le probabilità troppo nette di questi due metodi, non un peggioramento generale delle stime. Logistica e analisi discriminante non danno mai probabilità esattamente uguali a 0 e non hanno il problema.
+
+\begin{landscape}
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{4.0cm}*{9}{>{\raggedleft\arraybackslash}p{1.75cm}}@{}}
+\caption{Matrici di confusione sul test, definizione stretta.}\tabularnewline
+\toprule\noalign{}
+Modello & Soglia & Veri positivi & Falsi positivi & Veri negativi & Falsi negativi & Sensibilità & Specificità & Accuratezza & Precisione \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Modello & Soglia & Veri positivi & Falsi positivi & Veri negativi & Falsi negativi & Sensibilità & Specificità & Accuratezza & Precisione \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logistica & 0,5 & 81 & 60 & 2.476 & 244 & 24,9\% & 97,6\% & 89,4\% & 57,4\% \\
+Logistica & Youden 0,166 & 274 & 540 & 1.996 & 51 & 84,3\% & 78,7\% & 79,3\% & 33,7\% \\
+Discriminante lineare & 0,5 & 8 & 8 & 2.528 & 317 & 2,5\% & 99,7\% & 88,6\% & 50,0\% \\
+Discriminante lineare & Youden 0,117 & 278 & 733 & 1.803 & 47 & 85,5\% & 71,1\% & 72,7\% & 27,5\% \\
+Discriminante quadratica & 0,5 & 100 & 118 & 2.418 & 225 & 30,8\% & 95,3\% & 88,0\% & 45,9\% \\
+Discriminante quadratica & Youden 0,152 & 287 & 614 & 1.922 & 38 & 88,3\% & 75,8\% & 77,2\% & 31,9\% \\
+Albero, errore minimo & 0,5 & 121 & 137 & 2.399 & 204 & 37,2\% & 94,6\% & 88,1\% & 46,9\% \\
+Albero, errore minimo & Youden 0,096 & 253 & 544 & 1.992 & 72 & 77,8\% & 78,5\% & 78,5\% & 31,7\% \\
+Albero, minimo + un errore standard & 0,5 & 109 & 114 & 2.422 & 216 & 33,5\% & 95,5\% & 88,5\% & 48,9\% \\
+Albero, minimo + un errore standard & Youden 0,125 & 234 & 380 & 2.156 & 91 & 72,0\% & 85,0\% & 83,5\% & 38,1\% \\
+k-NN & 0,5 & 99 & 103 & 2.433 & 226 & 30,5\% & 95,9\% & 88,5\% & 49,0\% \\
+k-NN & Youden 0,118 & 287 & 653 & 1.883 & 38 & 88,3\% & 74,3\% & 75,8\% & 30,5\% \\
+Random forest & 0,5 & 104 & 114 & 2.422 & 221 & 32,0\% & 95,5\% & 88,3\% & 47,7\% \\
+Random forest & Youden 0,041 & 271 & 585 & 1.951 & 54 & 83,4\% & 76,9\% & 77,7\% & 31,7\% \\
+Sempre ``no'' & -- & 0 & 0 & 2.536 & 325 & 0,0\% & 100,0\% & 88,6\% & -- \\
+\end{longtable}
+\end{landscape}
+
+Con la soglia 0,5 tutti i modelli hanno un'accuratezza di circa l'88\%, quasi uguale a quella del classificatore che risponde sempre ``no'', pari all'88,6\% (solo la logistica la supera, di poco, con l'89,4\%) e riconoscono pochi falli: la logistica 81 su 325 (24,9\%), l'analisi discriminante lineare solo 8 (2,5\%). Con un evento raro la soglia 0,5 è troppo alta. La Figura 6.6 lo mostra per ogni modello: al crescere della soglia i falsi positivi scendono presto verso zero, mentre i falsi negativi (i falli non riconosciuti) salgono; l'errore totale, dominato dai tanti possessi senza fallo, resta quasi piatto oltre 0,4. Abbassare la soglia vuol dire scambiare falsi negativi con falsi positivi. Con la soglia di Youden (0,166 per la logistica) la sensibilità sale all'84,3\% e la specificità resta al 78,7\%: il modello riconosce quasi 5 falli su 6, al prezzo di circa 2 falsi allarmi per ogni fallo riconosciuto. La soglia di Youden della random forest è molto bassa (0,041) perché le sue ``probabilità'' sono quote di voti degli alberi e non probabilità calibrate: per classificare conta l'ordinamento dei possessi, non il valore assoluto.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image13.png}
+\caption{Errore totale, falsi negativi e falsi positivi sul test al variare della soglia, definizione stretta. La linea verticale indica la soglia 0,5.}
+\end{figure}
+
+Con l'estesa i risultati sono simili. La logistica con la soglia di Youden (0,187) ha una sensibilità dell'89,3\% e una specificità del 77,6\%; con la soglia 0,5 la sensibilità è del 49,3\%, più alta che con la stretta perché i falli sono più frequenti. Con la soglia di Youden la precisione più alta è quella dei due alberi (53,0\%), seguita dalla random forest (50,4\%); con la soglia 0,5 il valore di F1 più alto è quello del k-NN (0,630), e l'albero con 6 foglie (0,609) supera la logistica (0,576) pur avendo un'AUC più bassa. Non c'è contraddizione, in quanto l'AUC misura l'ordinamento su tutte le soglie, mentre F1 e precisione la qualità a una soglia sola.
+
+\begin{landscape}
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{4.0cm}*{8}{>{\raggedleft\arraybackslash}p{2.0cm}}@{}}
+\caption{Errore di classificazione (soglia 0,5) e AUC su training e test.}\tabularnewline
+\toprule\noalign{}
+Modello & Stretta: errore training & Stretta: errore test & Stretta: AUC training & Stretta: AUC test & Estesa: errore training & Estesa: errore test & Estesa: AUC training & Estesa: AUC test \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Modello & Stretta: errore training & Stretta: errore test & Stretta: AUC training & Stretta: AUC test & Estesa: errore training & Estesa: errore test & Estesa: AUC training & Estesa: AUC test \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logistica & 10,18\% & 10,63\% & 0,912 & 0,898 & 12,33\% & 12,31\% & 0,899 & 0,897 \\
+Discriminante lineare & 11,08\% & 11,36\% & 0,860 & 0,839 & 14,63\% & 15,37\% & 0,874 & 0,871 \\
+Discriminante quadratica & 10,82\% & 11,99\% & 0,904 & 0,887 & 12,05\% & 12,23\% & 0,895 & 0,893 \\
+Albero, errore minimo & 9,34\% & 11,92\% & 0,858 & 0,821 & 9,61\% & 12,00\% & 0,851 & 0,847 \\
+Albero, minimo + un errore standard & 9,71\% & 11,53\% & 0,856 & 0,823 & 10,79\% & 11,78\% & 0,847 & 0,844 \\
+k-NN & 9,35\% & 11,50\% & 0,925 & 0,865 & 10,88\% & 12,08\% & 0,923 & 0,894 \\
+Random forest & 5,05\% & 11,71\% & 0,987 & 0,868 & 5,95\% & 11,89\% & 0,982 & 0,882 \\
+\end{longtable}
+\end{landscape}
+
+La differenza tra training e test misura il sovradattamento. Per la logistica è piccola: con la stretta l'errore passa dal 10,18\% al 10,63\% e l'AUC da 0,912 a 0,898. Per la random forest è grande: sul training sbaglia il 5,05\% dei possessi e ha un'AUC di 0,987, sul test l'11,71\% e 0,868. Il training della random forest e del k-NN è previsto da un modello che contiene già quegli stessi possessi, quindi il loro errore sul training è ottimistico per costruzione. Il confronto conferma comunque che i metodi più flessibili guadagnano sul training e non sul test.
+
+\section{Robustezza e confronto con il solo tempo}
+
+Per verificare che i risultati reggano anche al di fuori del test usato finora sono stati eseguiti due controlli: i modelli sono stati provati su una stagione nuova, non usata per la stima, e le loro prestazioni sono state misurate separatamente per ciascun gruppo di svantaggio. Infine, un modello con il solo tempo rimasto permette di capire quanta parte della capacità predittiva dipenda dalle altre variabili.
+
+\textbf{Stagione nuova.} I modelli sono stati stimati sulle stagioni dalla 2022-23 alla 2024-25 e valutati sulla 2025-26 (2.701 possessi e 272 falli con la stretta, 2.483 e 408 con l'estesa). In questo controllo la logistica è stimata senza la variabile stagione, che per una stagione mai osservata non è utilizzabile. La Tabella 6.10 riporta le AUC.
+
+\begin{longtable}[]{@{}lll@{}}
+\caption{AUC sulla stagione 2025-26.}\tabularnewline
+\toprule\noalign{}
+Modello & Stretta & Estesa \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Modello & Stretta & Estesa \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Regressione logistica & 0,900 & 0,899 \\
+Analisi discriminante quadratica & 0,890 & 0,895 \\
+Random forest & 0,881 & 0,894 \\
+k-NN & 0,874 & 0,893 \\
+Analisi discriminante lineare & 0,845 & 0,873 \\
+Albero, errore minimo & 0,832 & 0,841 \\
+Albero, minimo + un errore standard & 0,831 & 0,839 \\
+\end{longtable}
+
+Le AUC sono quasi uguali a quelle della Tabella 6.7, la differenza più grande è quella della random forest con la stretta (0,881 contro 0,868). Anche l'ordine dei modelli resta quasi lo stesso, cambia solo tra modelli le cui AUC sono praticamente uguali, come succede con l'estesa per l'analisi discriminante quadratica, la random forest e il k-NN, separati da appena due millesimi (0,895, 0,894 e 0,893).
+
+La tenuta delle prestazioni fuori campione suggerisce quindi che i criteri decisionali delle squadre non abbiano subito variazioni strutturali tra le stagioni considerate, un modello stimato su tre stagioni prevede bene la quarta.
+
+\textbf{Gruppi di svantaggio.} La Tabella 6.11 riporta l'AUC sul test calcolata separatamente per i tre gruppi di svantaggio.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\caption{AUC sul test per gruppo di svantaggio.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modello
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta 1-3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta 4-6
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta 7-9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa 1-3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa 4-6
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa 7-9
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modello
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta 1-3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta 4-6
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta 7-9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa 1-3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa 4-6
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa 7-9
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logistica & 0,920 & 0,904 & 0,819 & 0,929 & 0,892 & 0,776 \\
+Discriminante lineare & 0,903 & 0,846 & 0,726 & 0,930 & 0,887 & 0,741 \\
+Discriminante quadratica & 0,911 & 0,896 & 0,806 & 0,931 & 0,896 & 0,771 \\
+Albero, errore minimo & 0,896 & 0,842 & 0,631 & 0,925 & 0,857 & 0,663 \\
+Albero, minimo + un errore standard & 0,900 & 0,846 & 0,631 & 0,919 & 0,860 & 0,662 \\
+k-NN & 0,882 & 0,884 & 0,764 & 0,922 & 0,902 & 0,774 \\
+Random forest & 0,891 & 0,884 & 0,752 & 0,920 & 0,889 & 0,730 \\
+\end{longtable}
+
+La prevedibilità cala con lo svantaggio: con la stretta la logistica ha un'AUC di 0,920 con un possesso di svantaggio e di 0,819 con tre. Con 7-9 punti, a parità di tempo e punteggio, alcune squadre fanno fallo e altre rinunciano, e le sei variabili non bastano a distinguerle. È coerente con il capitolo 5, dove proprio con tre possessi di svantaggio il comportamento era più lontano da Kenter e più vario. L'albero è il modello che ne risente di più (0,631 con la stretta), perché dedica poche foglie a questi possessi, e anche l'analisi discriminante lineare scende molto (0,726).
+
+\textbf{Il solo tempo.} Un ultimo controllo riguarda il ruolo del tempo rimasto. I falli intenzionali sono concentrati nei secondi finali del periodo, quindi, prima di attribuire la capacità predittiva alle sei variabili, conviene chiedersi quanta parte di queste capacità venga dal solo tempo rimasto. Per misurarlo si stima un modello di riferimento, una logistica con il solo tempo (i secondi rimasti a inizio possesso e il loro quadrato), senza svantaggio, bonus, stagione e supplementare. Training e test sono gli stessi degli altri modelli. La Tabella 6.12 mette la sua AUC accanto a quella della logistica completa.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\caption{AUC del modello con il solo tempo e della logistica completa (test, test per gruppo di svantaggio, test sulla stagione 2025-26 con training sulle tre precedenti).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modello
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test, 1-3 punti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test, 4-6 punti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test, 7-9 punti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test 2025-26
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modello
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test, 1-3 punti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test, 4-6 punti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test, 7-9 punti
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test 2025-26
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Stretta & Solo tempo & 0,855 & 0,914 & 0,876 & 0,725 & 0,857 \\
+Stretta & Logistica completa & 0,898 & 0,920 & 0,904 & 0,819 & 0,900 \\
+Estesa & Solo tempo & 0,872 & 0,930 & 0,886 & 0,741 & 0,872 \\
+Estesa & Logistica completa & 0,897 & 0,929 & 0,892 & 0,776 & 0,899 \\
+\end{longtable}
+
+Il tempo da solo spiega gran parte del risultato: con la stretta l'AUC del modello di riferimento è 0,855, contro 0,898 della logistica completa, quindi le altre variabili aggiungono 0,043, mentre con l'estesa aggiungono 0,025. Rispetto a un classificatore casuale (AUC 0,5), il solo tempo dà l'89\% del guadagno della logistica completa con la stretta e il 94\% con l'estesa.
+
+Il contributo delle altre variabili dipende dallo svantaggio. Con un possesso di svantaggio è quasi nullo e il modello con il solo tempo ha in pratica la stessa AUC della logistica completa (0,914 contro 0,920 con la stretta, 0,930 contro 0,929 con l'estesa). Con due possessi la differenza è 0,028 con la stretta e 0,006 con l'estesa. Con tre possessi è la più grande, 0,094 con la stretta e 0,035 con l'estesa: svantaggio, bonus, stagione e supplementare servono quindi soprattutto dove il comportamento delle squadre è meno uniforme.
+
+Va quindi tenuto conto che l'alta prevedibilità della scelta dice soprattutto che le squadre fanno fallo tardi, quasi indipendentemente dal resto (è lo stesso risultato del capitolo 5, visto dal lato della previsione), e che il riferimento è esigente: il modello con il solo tempo è un termine di paragone difficile da superare (l'albero e l'analisi discriminante lineare hanno infatti un'AUC più bassa, prevedono quindi meno bene).
+

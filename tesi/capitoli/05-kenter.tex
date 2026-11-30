@@ -1,0 +1,419 @@
+\chapter{Confronto con la soglia di Kenter}
+
+Questo capitolo risponde alla seconda domanda: quanto è lontano il comportamento delle squadre dalla soglia di Kenter. La soglia indica quando, secondo il modello, converrebbe iniziare a fare fallo, mentre i dati dicono quando le squadre lo facciano nella realtà. L'obiettivo del confronto non è valutare la validità normativa del modello di Kenter, quanto piuttosto quantificare lo scostamento tra la prescrizione teorica e la pratica osservata in campo.
+
+\section{La soglia e le misure del confronto}
+
+La soglia di Kenter t(p) è il numero di secondi rimasti sotto il quale, con p punti di svantaggio, nel modello fare fallo dà una probabilità di vincere maggiore che difendere normalmente. Per p = 1 e p = 2 il riferimento è 30 secondi, per gli altri svantaggi si usa la retta t(p) = 13,82 + 10,32 × p (Tabella 5.1). Un possesso è detto ``oltre la soglia'' se inizia quando restano t(p) secondi o meno, cioè quando secondo il modello la squadra dovrebbe già fare fallo.
+
+\begin{longtable}[]{@{}lll@{}}
+\caption{Soglia di Kenter per svantaggio.}\tabularnewline
+\toprule\noalign{}
+p (punti sotto) & Soglia (s) & Origine \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+p (punti sotto) & Soglia (s) & Origine \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 30,00 & testo di Kenter \\
+2 & 30,00 & testo di Kenter \\
+3 & 44,78 & retta di regressione \\
+4 & 55,10 & retta di regressione \\
+5 & 65,42 & retta di regressione \\
+6 & 75,74 & retta di regressione \\
+7 & 86,06 & retta di regressione \\
+8 & 96,38 & retta di regressione \\
+9 & 106,70 & retta di regressione \\
+\end{longtable}
+
+Fissata la soglia, il confronto usa quattro misure, tutte calcolate con le due definizioni di fallo intenzionale, per ogni svantaggio da 1 a 9 punti e per gruppo di svantaggio.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Possessi oltre la soglia con fallo} (misura principale). Si considerano i possessi in cui la squadra in svantaggio difende e che iniziano oltre la soglia, prima del suo primo fallo intenzionale nel periodo, e si conta in quanti la squadra fa fallo. Se le squadre seguissero la soglia, farebbero fallo in quasi tutti.
+\item
+  \textbf{Squadre che non fanno mai fallo} nel periodo, pur avendo almeno un possesso difensivo oltre la soglia.
+\item
+  \textbf{Curve di probabilità} di iniziare a fare fallo in funzione dei secondi rimasti, stimate con una regressione logistica.
+\item
+  \textbf{Primo fallo di ogni squadra nel periodo} (misura secondaria): scostamento dalla soglia e ritardo.
+\end{enumerate}
+
+\section{Possessi oltre la soglia e squadre che non fanno mai fallo}
+
+La Tabella 5.2 riporta, per ogni svantaggio, i possessi che iniziano oltre la soglia e la quota di quelli in cui la squadra in svantaggio fa fallo.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\caption{Possessi che iniziano oltre la soglia, prima del primo fallo, e quota con fallo.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Soglia (s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: con fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: con fallo
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Soglia (s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: con fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: con fallo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 30,00 & 458 & 204 (44,5\%) & 410 & 261 (63,7\%) \\
+2 & 30,00 & 384 & 155 (40,4\%) & 329 & 204 (62,0\%) \\
+3 & 44,78 & 525 & 144 (27,4\%) & 409 & 194 (47,4\%) \\
+1-3 punti & -- & 1.367 & 503 (36,8\%) & 1.148 & 659 (57,4\%) \\
+4 & 55,10 & 566 & 187 (33,0\%) & 464 & 218 (47,0\%) \\
+5 & 65,42 & 626 & 168 (26,8\%) & 529 & 215 (40,6\%) \\
+6 & 75,74 & 679 & 138 (20,3\%) & 569 & 195 (34,3\%) \\
+4-6 punti & -- & 1.871 & 493 (26,3\%) & 1.562 & 628 (40,2\%) \\
+7 & 86,06 & 693 & 100 (14,4\%) & 594 & 141 (23,7\%) \\
+8 & 96,38 & 725 & 92 (12,7\%) & 636 & 116 (18,2\%) \\
+9 & 106,70 & 811 & 60 (7,4\%) & 743 & 98 (13,2\%) \\
+7-9 punti & -- & 2.229 & 252 (11,3\%) & 1.973 & 355 (18,0\%) \\
+tutti & -- & 5.467 & 1.248 (22,8\%) & 4.683 & 1.642 (35,1\%) \\
+\end{longtable}
+
+Quando secondo la soglia dovrebbero fare fallo, le squadre lo fanno in meno di un possesso su quattro con la stretta (22,8\%) e in poco più di uno su tre con l'estesa (35,1\%). La quota scende con lo svantaggio, con la definizione stretta ad esempio si passa dal 44,5\% con 1 punto al 7,4\% con 9 punti. Si raggiunge una percentuale superiore al 50\% solamente con la definizione estesa e solo con situazioni di 1 o 2 punti di svantaggio.
+
+La Tabella 5.3 divide i possessi secondo il tempo trascorso dalla soglia all'inizio del possesso, per gli svantaggi da 4 a 9 punti (con 1-3 punti la soglia è così vicina alla fine che le fasce più lontane sarebbero quasi vuote), e ci dice in quanti di questi possessi viene effettivamente commesso un fallo intenzionale.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Possessi oltre la soglia per tempo trascorso dalla soglia (4-9 punti).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Il possesso inizia\ldots{}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: con fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: con fallo
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Il possesso inizia\ldots{}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stretta: con fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: possessi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa: con fallo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+0-15 s dopo la soglia & 744 & 20 (2,7\%) & 718 & 43 (6,0\%) \\
+15-30 s & 806 & 126 (15,6\%) & 755 & 161 (21,3\%) \\
+30-45 s & 833 & 259 (31,1\%) & 746 & 325 (43,6\%) \\
+45-60 s & 771 & 217 (28,1\%) & 614 & 274 (44,6\%) \\
+oltre 60 s & 946 & 123 (13,0\%) & 702 & 180 (25,6\%) \\
+\end{longtable}
+
+Si può osservare come il numero di possessi cambi in base alla definizione; questo avviene perché si contano solo i possessi fino al primo fallo intenzionale e con la definizione estesa il primo fallo arriva prima, quindi i possessi conteggiati sono meno.
+
+Subito dopo la soglia, cioè nel momento indicato dal modello, le squadre fanno fallo in meno di 3 possessi su 100 con la stretta (2,7\%). La quota sale solo tra 30 e 60 secondi dopo la soglia, e anche lì resta sotto un terzo. Oltre i 60 secondi scende di nuovo: con svantaggi grandi e pochissimo tempo la partita è quasi persa, ed è la zona che Kenter indica come ``very little chance of comeback''.
+
+Si può quindi concludere che le squadre fanno fallo soprattutto tra 30 e 60 secondi dopo il passaggio della soglia; questa misura, però, esagera il ritardo, perché conta anche i secondi in cui la squadra era in attacco o non aveva ancora quello svantaggio (paragrafo 5.4).
+
+Il ritardo si vede anche guardando le singole squadre. La Tabella 5.4 conta le squadre che, pur avendone la possibilità, non commettono nessun fallo intenzionale. Ogni squadra è classificata secondo lo svantaggio con cui si trova per la prima volta in difesa oltre la soglia.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Squadre in difesa oltre la soglia che non fanno mai fallo nel periodo.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Squadre oltre la soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Non fanno mai fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Di queste, vincono
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Squadre oltre la soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Non fanno mai fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Di queste, vincono
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+stretta & 1-3 punti & 823 & 378 (45,9\%) & 45 \\
+stretta & 4-6 punti & 799 & 327 (40,9\%) & 9 \\
+stretta & 7-9 punti & 1.003 & 652 (65,0\%) & 1 \\
+stretta & tutti & 2.625 & 1.357 (51,7\%) & 55 \\
+estesa & 1-3 punti & 823 & 211 (25,6\%) & 31 \\
+estesa & 4-6 punti & 799 & 156 (19,5\%) & 4 \\
+estesa & 7-9 punti & 1.003 & 509 (50,7\%) & 1 \\
+estesa & tutti & 2.625 & 876 (33,4\%) & 36 \\
+\end{longtable}
+
+Con la stretta una squadra su due, tra quelle che si trovano a difendere oltre la soglia, non fa mai fallo nel periodo (51,7\%); con l'estesa una su tre (33,4\%). Con 9 punti di svantaggio la quota arriva al 73,4\% (stretta). Quasi tutte queste squadre perdono: con la stretta vincono 55 volte su 1.357 (4,1\%). L'assenza di falli intenzionali in questi frangenti non riflette tuttavia necessariamente una rinuncia tattica: la squadra può recuperare la palla senza fallo e ridurre lo svantaggio, oppure scivolare oltre i 9 punti e uscire dalla finestra di analisi.
+
+\section{Curve di probabilità}
+
+Le misure precedenti contano possessi e squadre; le curve di probabilità descrivono invece come cambia la propensione a fare fallo con il passare dei secondi.
+
+Una curva di probabilità è il grafico di una funzione che a ogni valore di t associa una probabilità tra 0 e 1. Ogni punto della curva ci dice quale sia la probabilità che con t secondi rimanenti e in svantaggio di p punti la squadra in svantaggio commetta un fallo intenzionale. Leggendo la curva da sinistra a destra, cioè da 120 secondi verso 0, si vede come cambia questa probabilità man mano che la partita si avvicina alla fine.
+
+In particolare, si stimano queste probabilità, per ogni svantaggio p da 1 a 9, tramite una regressione logistica:
+
+\[\operatorname{logit}(\pi) = a_p + b_p\,t + c_p\,t^2 + \beta_1\,\text{bonus} + \gamma_{\text{stagione}} + \beta_2\,\text{supplementare}\]
+
+dove π è la probabilità di fallo nel possesso, t sono i secondi rimasti e \(\operatorname{logit}(\pi) = \log\bigl(\pi / (1 - \pi)\bigr)\). I coefficienti \(a_p\), \(b_p\) e \(c_p\) cambiano con lo svantaggio: ogni svantaggio ha la sua intercetta e i suoi coefficienti del tempo, quindi la sua curva. In R il modello è \texttt{glm(y\ \textasciitilde{}\ (sec\_inizio\ +\ I(sec\_inizio\^{}2))\ *\ factor(svantaggio)\ +\ bonus\ +\ factor(stagione)\ +\ supplementare,\ family\ =\ binomial)}. È stimato sui possessi fino al primo fallo del periodo compreso (11.509 con la stretta, 10.639 con l'estesa), quindi la curva è direttamente la probabilità di \emph{iniziare} a fare fallo. Per disegnare le curve le altre variabili sono fissate a valori di riferimento: avversario in bonus, stagione 2025-26, tempi regolamentari.
+
+Il logit è il logaritmo dell'odds, cioè del rapporto tra la probabilità di fare fallo e quella di non farlo: l'odds vale 1 quando le due sono uguali, è maggiore di 1 quando il fallo è più probabile e minore di 1 quando lo è meno. La regressione logistica non stima direttamente π, ma il suo logit, che può prendere qualsiasi valore; la probabilità si ricava invertendo la trasformazione: \(\pi = e^{\operatorname{logit}} / (1 + e^{\operatorname{logit}})\). Per esempio, un logit di −2 corrisponde a una probabilità di circa il 12\%. In questo modo la curva resta sempre tra 0 e 1.
+
+La forma della curva dipende dai termini del tempo: con il solo termine lineare \(b_p\,t\) il logit cambia sempre nella stessa direzione, quindi la curva può solo salire o solo scendere (la classica forma a S), il termine \(c_p\,t^2\) rende invece il logit una parabola in t, la curva può salire, raggiungere un massimo e poi scendere, come accade quando le squadre iniziano a fare fallo a un certo punto e smettono quando la partita è ormai persa. Il massimo si trova dove la derivata del logit rispetto a t si annulla: \(b_p + 2 c_p t = 0\), da cui \(t = -b_p / (2 c_p)\); è un massimo se \(c_p\) è negativo, e conta solo se cade tra 0 e 120 secondi. Poiché π cresce sempre al crescere del logit, il massimo della probabilità cade nello stesso punto. Le altre variabili (bonus, stagione, supplementare) spostano la curva in alto o in basso senza cambiarne la forma sulla scala del logit.
+
+Le bande al 95\% sono ottenute con il bootstrap per partita: si estraggono con reinserimento le partite (non i singoli possessi, perché quelli della stessa partita sono dipendenti), si ristima il modello e si ripete l'operazione 500 volte; gli estremi della banda sono il 2,5° e il 97,5° percentile delle probabilità stimate. Con la stretta la banda bootstrap è fino a 1,31 volte più larga di quella calcolata con l'errore standard del modello: la dipendenza tra i possessi della stessa partita conta.
+
+Le Figure 5.1 e 5.2 riportano le curve per le due definizioni. L'asse orizzontale si legge da sinistra a destra come il passare del tempo, la linea verticale segna la soglia di Kenter, i punti sono le quote osservate ogni 15 secondi. In tutte e due le figure la linea della soglia cade dove le curve sono ancora basse.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image4.png}
+\caption{Probabilità stimata di iniziare a fare fallo per secondi rimasti, definizione stretta. Un pannello per svantaggio; banda bootstrap al 95\%; linea verticale alla soglia di Kenter; punti = quota osservata ogni 15 secondi.}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image5.png}
+\caption{Come la Figura 5.1, definizione estesa.}
+\end{figure}
+
+L'andamento delle curve stimate evidenzia in modo uniforme come, in corrispondenza della soglia teorica di Kenter, la probabilità di commettere fallo resti ancora molto bassa: lo è sia quando si ha un solo possesso di svantaggio che soprattutto con svantaggi di due e tre possessi, dove arriva a essere praticamente nulla. Il fallo arriva più tardi e il ritardo rispetto alla soglia cresce con lo svantaggio.
+
+È interessante notare come con la definizione stretta dopo il picco le curve scendano in maniera netta, mentre con l'estesa per gli svantaggi da 1 a 5 punti continuino a salire fino alla fine (con 1 punto si arriva a circa l'88\% negli ultimi secondi, contro il 36\% della stretta), scendano lievemente con 6-7 punti e in modo più netto solo con 8-9 punti di svantaggio. La salita della curva estesa può dipendere dal fatto che negli ultimi secondi la difesa raggiunge la sua massima intensità, il che porta a un naturale aumento dei normali falli di gioco, che la definizione estesa in parte include. La flessione della curva stretta, invece, può dipendere dal fatto che proprio in questo breve frangente molti falli intenzionali vengono registrati come semplici Personal Foul: più che un effettivo cambio di strategia, potrebbe quindi essere un effetto delle etichette.
+
+È importante ricordare come la soglia di Kenter sia solo un tempo, non una probabilità: il confronto si limita a mostrare dove cade la soglia rispetto alla curva.
+
+La scelta di inserire nel modello anche il tempo al quadrato va giustificata. In una prima versione del modello il tempo compariva solo con il termine lineare, che, come visto sopra, costringe la curva a essere monotona. Il confronto tra le curve stimate (Figura 5.3) e le quote osservate ogni 15 secondi ha mostrato che questo vincolo non reggeva. La Tabella 5.5 confronta i due modelli con l'AIC e con la distanza tra possessi con fallo osservati e attesi, sommata su svantaggi e fasce di 15 secondi: distanza = Σ (osservati − attesi)² ÷ attesi.
+
+\begin{longtable}[]{@{}lllll@{}}
+\caption{Confronto tra modello lineare e quadratico nel tempo.}\tabularnewline
+\toprule\noalign{}
+Definizione & Modello & Parametri & AIC & Distanza osservati-attesi \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Definizione & Modello & Parametri & AIC & Distanza osservati-attesi \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+stretta & tempo lineare & 23 & 5.796,3 & 383,5 \\
+stretta & tempo + tempo al quadrato & 32 & 5.161,7 & 25,4 \\
+estesa & tempo lineare & 23 & 6.317,3 & 232,2 \\
+estesa & tempo + tempo al quadrato & 32 & 6.207,7 & 193,7 \\
+\end{longtable}
+
+I parametri passano da 23 a 32 perché il termine al quadrato si aggiunge per ognuno dei 9 svantaggi. Con la stretta il miglioramento è netto: l'AIC scende di 634,6 e la distanza del 93,4\%, con l'estesa è più contenuto: 109,6 di AIC e 16,6\% di distanza. I Personal Foul rapidi lontano dalla fine, in parte falli normali, rendono infatti la curva dell'estesa meno regolare, e nessuna delle due forme la descrive bene.
+
+La specificazione funzionale adottata per la variabile temporale incide direttamente sulla valutazione dello scostamento dalla teoria. Il modello lineare darebbe alla soglia probabilità molto più alte (con 5 punti e la stretta, 4,3\% invece di 0,4\%), facendo sembrare le squadre più vicine a Kenter di quanto lo siano realmente.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image6.png}
+\caption{Curve con il tempo solo lineare, definizione stretta (modello scartato).}
+\end{figure}
+
+Oltre alle variabili del modello ne sono state provate altre tre: se la squadra in svantaggio gioca in casa, se era favorita secondo la quota pre-partita e il suo record, cioè la percentuale di vittorie nella stagione, ma nessuna di queste ha un effetto significativo al 5\%, per cui sono rimaste fuori dal modello finale.
+
+\section{Il primo fallo e la sensibilità alla soglia}
+
+I paragrafi precedenti dicono quanto spesso le squadre fanno fallo oltre la soglia, ma non quanto tardi lo fanno, né perché. Ora si vuole conoscere anche quanto il primo fallo intenzionale del periodo di ogni squadra arrivi dopo la soglia e se il ritardo nasca da una ``reazione lenta'' o da occasioni lasciate passare.
+
+Per ogni primo fallo lo scostamento dalla soglia è d = s − t(p), dove s sono i secondi rimasti al momento del fallo e p lo svantaggio in quel momento: d \textgreater{} 0 indica un fallo prima della soglia, d \textless{} 0 un fallo dopo.
+
+Il ritardo si misura in due modi, che sbagliano in direzioni opposte:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{ritardo dalla soglia} = t(p) − s. Conta anche i secondi in cui la squadra era in attacco o non era ancora sotto di p punti, quindi esagera il ritardo;
+\item
+  \textbf{ritardo dalla prima occasione}: i secondi tra il primo momento in cui la squadra è in difesa, sotto di p punti e oltre la soglia, e il fallo. Riparte a ogni cambio di svantaggio, quindi è indulgente.
+\end{itemize}
+
+Per capire se le squadre avevano già lasciato passare delle occasioni, si conta anche la quota di quelle che, prima del fallo, si erano trovate in difesa oltre la soglia con un altro svantaggio senza fare fallo (occasione mancata).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image7.png}
+\caption{Primi falli per secondi rimasti e svantaggio rispetto alla soglia di Kenter, definizione stretta.}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\caption{Primo fallo di ogni squadra rispetto alla soglia.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Primi falli
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prima della soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ritardo mediano dalla soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ritardo mediano dalla prima occasione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entro 5 s dalla prima occasione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Occasione mancata
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Definizione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Primi falli
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prima della soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ritardo mediano dalla soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ritardo mediano dalla prima occasione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entro 5 s dalla prima occasione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Occasione mancata
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+stretta & 1-3 punti & 519 & 2 (0,4\%) & 23,0 s & 5,9 s & 48,6\% & 46,1\% \\
+stretta & 4-6 punti & 506 & 3 (0,6\%) & 44,0 s & 9,0 s & 38,0\% & 70,2\% \\
+stretta & 7-9 punti & 253 & 1 (0,4\%) & 61,1 s & 17,6 s & 21,4\% & 62,3\% \\
+stretta & tutti & 1.278 & 6 (0,5\%) & 37,9 s & 8,5 s & 39,0\% & 58,9\% \\
+estesa & 1-3 punti & 726 & 49 (6,7\%) & 22,9 s & 4,0 s & 57,1\% & 45,3\% \\
+estesa & 4-6 punti & 673 & 29 (4,3\%) & 43,1 s & 8,0 s & 43,8\% & 67,5\% \\
+estesa & 7-9 punti & 373 & 16 (4,3\%) & 60,3 s & 10,9 s & 34,5\% & 59,1\% \\
+estesa & tutti & 1.772 & 94 (5,3\%) & 36,3 s & 6,1 s & 47,2\% & 56,8\% \\
+\end{longtable}
+
+Le ultime due colonne riguardano solo i primi falli arrivati dopo la soglia, cioè quasi tutti: con la stretta restano fuori i 6 arrivati prima e uno caduto esattamente sulla soglia. La prima conta le squadre che fanno fallo entro 5 secondi dalla prima occasione, la seconda quelle che prima avevano già lasciato passare un'occasione con un altro svantaggio.
+
+Il primo fallo arriva quasi sempre dopo la soglia: con la stretta solo 6 su 1.278 arrivano prima (0,5\%). Misurato dalla soglia, il ritardo mediano cresce con lo svantaggio (23,0, 44,0 e 61,1 secondi), ma è gonfiato: solo il 18,5\% delle squadre era già in difesa con quello svantaggio quando la soglia è passata. Misurato dalla prima occasione, il ritardo mediano scende a 8,5 secondi e il 39,0\% delle squadre fa fallo entro 5 secondi, il che permette di pensare che quando una squadra decide di fare fallo lo fa in fretta. Il 58,9\% di loro, però, aveva già lasciato passare un'occasione con un altro svantaggio. I dati indicano pertanto che il ritardo rispetto alla soglia teorica dipende principalmente dalla decisione di lasciar scorrere i primi possessi utili, più che da una ridotta tempestività nell'esecuzione del fallo una volta maturata la scelta.
+
+Infine, per verificare quanto i risultati dipendano dalla retta di Kenter, per 5 e 8 punti le misure sono state ricalcolate con i valori citati nel testo di Kenter (45 e 90 secondi) al posto di quelli della retta (65,42 e 96,38 secondi). La Tabella 5.7 riporta il confronto per la definizione stretta.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Sensibilità (stretta).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Primi falli prima della soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Possessi oltre la soglia con fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Probabilità alla soglia
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Primi falli prima della soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Possessi oltre la soglia con fallo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Probabilità alla soglia
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+5 & 65,42 s (retta) & 0,6\% & 26,8\% & 0,4\% \\
+5 & 45 s (testo) & 2,3\% & 36,3\% & 16,4\% \\
+8 & 96,38 s (retta) & 0,0\% & 12,7\% & 0,3\% \\
+8 & 90 s (testo) & 0,0\% & 13,4\% & 0,7\% \\
+\end{longtable}
+
+Per 5 punti il riferimento scelto conta, infatti con 45 secondi la soglia cade dove la curva è già salita, e la probabilità alla soglia passa da 0,4\% a 16,4\%, però anche con questa soglia nei possessi in cui secondo Kenter si dovrebbe fare fallo le squadre lo fanno solo poco più di una volta su tre (36,3\%). Per 8 punti non cambia quasi nulla. Anche con queste soglie, quindi, le squadre iniziano comunque a fare fallo più tardi della soglia.
+

@@ -1,0 +1,316 @@
+\chapter{Dati e definizioni}
+
+\section{Fonte dei dati, pulizia e finestra di analisi}
+
+I dati sono i play-by-play della NBA raccolti dal progetto open source hoopR (sportsdataverse; \cite{gilani2026}), che li distribuisce in file parquet, uno per stagione (repository hoopR-nba-data). Nel nome del file l'anno è quello in cui la stagione finisce: il file 2026 contiene la stagione 2025-26. Si usano le stagioni dalla 2022-23 alla 2025-26 e la sola regular season: nei playoff le squadre sono poche e si affrontano più volte, e le partite avrebbero un peso diverso.
+
+Ogni riga del play-by-play è un evento: un tiro, un rimbalzo, un fallo, un tiro libero, un time-out, un cambio. Per ogni evento si usano l'identificativo della partita, il numero progressivo, il tipo e la descrizione dell'evento, il periodo, il tempo rimasto nel periodo, il punteggio delle due squadre, la squadra che compie l'evento e la squadra di casa. Il tempo rimasto è espresso in secondi (minuti × 60 + secondi).
+
+I file di hoopR vengono a volte rielaborati: per rendere l'analisi ripetibile i file sono stati scaricati una sola volta. Prima dell'analisi i dati sono stati controllati: i controlli di qualità riguardano gli eventi duplicati, le righe senza tempo, periodo o punteggio e le partite incomplete (Tabella 3.1). Gli unici scarti sono 8 partite con meno di quattro quarti registrati: restano 2.332.672 righe e 4.923 partite.
+
+\begin{longtable}[]{@{}lll@{}}
+\caption{Righe scartate.}\tabularnewline
+\toprule\noalign{}
+Motivo & Righe & Partite \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Motivo & Righe & Partite \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Righe di partenza (regular season) & 2.333.922 & 4.931 \\
+Eventi duplicati & 0 & -- \\
+Righe senza tempo, periodo o punteggio & 0 & -- \\
+Partite con meno di 4 quarti & 1.250 & 8 \\
+Righe rimaste & 2.332.672 & 4.923 \\
+\end{longtable}
+
+In alcune partite il numero progressivo dell'evento non segue il tempo: per questo gli eventi sono ordinati per periodo, per secondi rimasti (in ordine decrescente) e, a parità di tempo, per numero progressivo.
+
+Sui dati così ordinati, l'analisi considera solo gli \textbf{ultimi 2 minuti del quarto quarto e di ogni tempo supplementare}. Questa scelta è stata fatta per diversi motivi: per prima cosa, i falli intenzionali sono quasi assenti prima dei 2 minuti; poi, i 2 minuti sono un confine del regolamento, da lì cambia la regola del bonus (capitolo 1), e, infine, l'analisi considera nello specifico gli svantaggi da 1 a 9 punti, e la finestra contiene la soglia di Kenter di ciascuno di questi svantaggi: anche la più alta, quella per 9 punti, vale 106,70 secondi, cioè meno dei 120 secondi della finestra.
+
+Nello specifico, si considerano i possessi in cui la squadra in difesa è sotto \textbf{da 1 a 9 punti}, divisi in tre gruppi secondo il numero di possessi necessari per recuperare: 1-3 punti (un possesso), 4-6 punti (due possessi) e 7-9 punti (tre possessi).
+
+\section{Ricostruzione del possesso e del bonus}
+
+Il play-by-play non indica quale squadra ha la palla, ma questa informazione è indispensabile: una squadra può fare fallo intenzionale solo quando la palla è dell'avversario, e senza sapere chi è in attacco e chi in difesa non si potrebbe distinguere chi ha scelto di non fare fallo da chi non aveva la possibilità di farlo. Il possesso è stato quindi ricostruito a partire dagli eventi che causano necessariamente un cambio di possesso:
+
+\begin{itemize}
+\tightlist
+\item
+  canestro segnato su azione;
+\item
+  ultimo tiro libero segnato di una serie (se il tiro libero prevede il mantenimento del possesso, la palla resta a chi ha tirato);
+\item
+  rimbalzo difensivo;
+\item
+  palla persa.
+\end{itemize}
+
+Rimbalzi offensivi, time-out, cambi e falli non cambiano il possesso.
+
+La ricostruzione è stata controllata con uno script R, su tutti gli eventi e senza verifiche a mano (Tabella 3.2). Per ogni tiro, palla persa e fallo intenzionale degli ultimi 2 minuti lo script confronta la squadra che compie l'evento con quella a cui la ricostruzione assegna la palla: alcuni eventi possono essere compiuti solo dalla squadra in possesso (tiri, palle perse), altri solo dalla squadra in difesa (falli intenzionali), si è verificato quanto la ricostruzione rispetti questi vincoli.
+
+\begin{longtable}[]{@{}ll@{}}
+\caption{Controlli della ricostruzione del possesso e del bonus.}\tabularnewline
+\toprule\noalign{}
+Controllo & Valore \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Controllo & Valore \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Eventi negli ultimi 2 minuti senza possesso assegnato & 0,0\% \\
+Tiri tentati dalla squadra in possesso & 99,8\% \\
+Palle perse dalla squadra in possesso & 99,9\% \\
+Falli intenzionali commessi dalla squadra in difesa & 99,8\% \\
+Personal Take Foul: bonus calcolato = tiri liberi tirati & 99,9\% \\
+\end{longtable}
+
+I vincoli sono rispettati in almeno il 99,8\% dei casi. Lo scarto dal 100\% dipende dal fatto che alcuni eventi possono essere registrati in un ordine diverso da quello reale, altri sono attribuiti alla squadra sbagliata, e alcuni cambi di possesso (palle a due, violazioni, revisioni arbitrali) non lasciano un evento che la ricostruzione possa leggere. Il risultato della ricostruzione è la tabella dei possessi: 13.156 possessi in cui la squadra sotto di 1-9 punti difende negli ultimi 2 minuti.
+
+Oltre al possesso, per ogni azione bisogna sapere se la squadra in difesa ha già raggiunto il limite dei falli di squadra, cioè se l'avversario è in bonus (capitolo 1).
+
+I falli di squadra sono contati per squadra e per periodo, dal conteggio sono esclusi i falli offensivi, i doppi falli e i falli tecnici, che nel regolamento NBA non contano per il bonus (regola 12-B, sezione V); le regole NBA sono infatti diverse dalle regole FIBA (la federazione internazionale, le cui regole valgono in Europa e nelle competizioni per nazionali), dove invece per il bonus contano tutti i falli dei giocatori e sono quindi inclusi falli offensivi, tecnici e falli doppi.
+
+Per ogni possesso la variabile bonus indica se un fallo della squadra in svantaggio manderebbe l'avversario ai liberi. Il calcolo è stato verificato sui Personal Take Foul: il bonus calcolato coincide con i liberi effettivamente tirati nel 99,9\% dei casi (Tabella 3.2).
+
+\section{Due definizioni di fallo intenzionale}
+
+Come visto nel capitolo 1, delle tre etichette che il play-by-play usa per i falli commessi per fermare il gioco, nella finestra di analisi resta solo il Personal Take Foul: il Transition Take Foul non vi compare mai e l'Away from Play Foul, che lascia la palla all'attacco, è escluso.
+
+La scelta tra queste etichette e il semplice Personal Foul dipende da chi compila il play-by-play e non sempre quindi è perfetta.
+
+Confrontando le due squadre (Tabella 3.3) si può notare come negli ultimi 2 minuti la squadra in svantaggio commetta 14,48 Personal Foul ogni 100 possessi difensivi, mentre quella in vantaggio 5,81: la squadra che insegue ne commette quindi 2,49 volte tanti. Su questi dati incide in parte il fatto che la squadra che si trova sotto nel punteggio difenda in maniera più aggressiva per recuperare il pallone o per indurre l'avversario a commettere un errore, mentre chi si trova in vantaggio sta particolarmente attento a non dare la possibilità all'altra squadra di accorciare le distanze a cronometro fermo, ma la differenza è troppo ampia per essere giustificata da questi due soli aspetti; è quindi plausibile che una parte di questi Personal Foul della squadra che si trova in svantaggio sia intenzionale. Per questo l'analisi usa due definizioni:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{definizione stretta}: solo i falli etichettati come Personal Take Foul;
+\item
+  \textbf{definizione estesa}: la stretta più i Personal Foul commessi dalla squadra in svantaggio entro 5 secondi dall'inizio dell'azione (inizio del possesso, o ripresa del gioco dopo un fallo precedente). Questa soglia è indicativa ed è stata scelta perché chi commette un fallo intenzionale lo fa quasi sempre nei primissimi secondi di azione (la verifica della bontà della soglia si trova nel paragrafo 3.4).
+\end{itemize}
+
+Tutte le analisi sono condotte con entrambe le definizioni: se le conclusioni coincidono, la scelta dei 5 secondi non pesa sui risultati. Nel seguito ``stretta'' ed ``estesa'' indicano le due definizioni. La Tabella 3.3 riporta i falli delle due squadre per categoria e la Tabella 3.4 quelli della squadra in svantaggio per stagione.
+
+\begin{longtable}[]{@{}lll@{}}
+\caption{Falli per categoria, ultimi 2 minuti (4° quarto e supplementari, margine 1-9 punti, stagioni 2022-23 / 2025-26).}\tabularnewline
+\toprule\noalign{}
+Categoria & Squadra in svantaggio & Squadra in vantaggio \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Categoria & Squadra in svantaggio & Squadra in vantaggio \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Possessi difensivi & 13.156 & 13.400 \\
+Personal Take Foul & 2.130 & 136 \\
+Personal Foul, totale & 1.905 & 779 \\
+-- entro 5 s dall'inizio dell'azione & 1.080 & 361 \\
+-- dopo 5 s & 825 & 418 \\
+Personal Take Foul + Personal Foul entro 5 s & 3.210 & 497 \\
+Vantaggio di 3, ultimi 10 s: take foul entro 5 s & -- & 76 \\
+Vantaggio di 3, ultimi 10 s: Personal Foul entro 5 s & -- & 42 \\
+\end{longtable}
+
+Le ultime due righe riguardano il ``foul up 3'' della squadra in vantaggio, già citato nel capitolo 1. Questa tipologia di falli costituisce la quasi totalità dei falli intenzionali della squadra in vantaggio ed è una strategia di gioco comune quando ci si trova con 3 punti di vantaggio negli ultimi secondi dell'incontro: mandando la squadra avversaria in lunetta si concedono al più 2 punti e si evita di concedere un tiro da 3 punti che potrebbe portare la partita ai supplementari.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{Falli della squadra in svantaggio per stagione.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stagione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Personal Take Foul (stretta)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Personal Foul entro 5 s
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stagione
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Personal Take Foul (stretta)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Personal Foul entro 5 s
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estesa
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2022-23 & 605 & 287 & 892 \\
+2023-24 & 562 & 237 & 799 \\
+2024-25 & 507 & 269 & 776 \\
+2025-26 & 456 & 287 & 743 \\
+Totale & 2.130 & 1.080 & 3.210 \\
+\end{longtable}
+
+\section{Verifica della soglia dei 5 secondi}
+
+La quota di falli davvero intenzionali tra i Personal Foul aggiunti dalla definizione estesa è stimata in modo indiretto. Si confronta la frequenza con cui la squadra in svantaggio commette Personal Foul nei primi secondi dell'azione con quella di situazioni in cui nessuno ha motivo di fare fallo apposta. I falli in più rispetto a quelli attesi (l'eccesso) sono la stima dei falli intenzionali non etichettati.
+
+L'unità del confronto è l'azione, da cui sono escluse le azioni senza gioco (solo tiri liberi, cambi, time-out). Negli ultimi 2 minuti le azioni in cui difende la squadra in svantaggio sono 13.159. Il numero è quasi uguale a quello dei possessi (13.156), ma per una coincidenza: le due tabelle sono costruite in modo diverso, e le differenze in più e in meno quasi si compensano. In meno ci sono 1.183 possessi senza gioco vivo (solo tiri liberi, cambi, time-out) e 1.279 possessi già in corso allo scoccare dei 2 minuti: la tabella dei possessi li include, con inizio fissato a 120 secondi, mentre un'azione è contata solo se inizia negli ultimi 2 minuti. In più ci sono 2.460 azioni dovute al gioco che riprende dopo un fallo senza liberi, nello stesso possesso, e 5 azioni che non appartengono ai possessi della tabella. I riferimenti sono due: il resto della partita (1.042.357 azioni fuori dagli ultimi 2 minuti) e la squadra in vantaggio di 1-9 punti negli stessi 2 minuti (12.936 azioni), tolte le azioni con vantaggio di 3 negli ultimi 10 secondi, in cui il fallo è spesso intenzionale.
+
+Il confronto è fatto per fasce di un secondo dall'inizio dell'azione, chiuse a destra (la fascia 0-1 va da 0 a 1 secondo compreso). Il tasso di ogni fascia è calcolato sulle azioni ancora in corso all'inizio della fascia, non su tutte.
+
+Per ogni fascia i falli attesi sono le azioni in corso moltiplicate per il tasso di riferimento, l'eccesso è la differenza tra falli osservati e falli attesi e la quota intenzionale è il rapporto tra eccesso e falli osservati. Per esempio, nella fascia 0-1 secondi con il resto della partita come riferimento: il tasso di riferimento è di 0,41 falli ogni 100 azioni, i falli attesi sono 54,0 contro 487 osservati, l'eccesso è di 433,0 falli e la quota intenzionale è dell'88,9\%. La Tabella 3.5 riporta il calcolo per tutte le fasce e la Figura 3.1 mette a confronto i tre tassi.
+
+{\setlength{\tabcolsep}{3pt}\renewcommand{\small}{\footnotesize}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 18\tabcolsep) * \real{0.1000}}@{}}
+\caption{Personal Foul della squadra in svantaggio per secondi dall'inizio dell'azione (tassi ogni 100 azioni in corso).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Secondi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Azioni in corso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Falli osservati
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasso in svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasso resto partita
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasso in vantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (vantaggio)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (vantaggio)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Secondi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Azioni in corso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Falli osservati
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasso in svantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasso resto partita
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasso in vantaggio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (vantaggio)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (vantaggio)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+0-1 & 13.159 & 487 & 3,701 & 0,410 & 0,796 & 54,0 & 104,8 & 88,9\% & 78,5\% \\
+1-2 & 10.489 & 218 & 2,078 & 0,167 & 0,440 & 17,5 & 46,2 & 92,0\% & 78,8\% \\
+2-3 & 9.368 & 164 & 1,751 & 0,228 & 0,410 & 21,3 & 38,4 & 87,0\% & 76,6\% \\
+3-4 & 8.637 & 118 & 1,366 & 0,255 & 0,557 & 22,0 & 48,1 & 81,4\% & 59,2\% \\
+4-5 & 8.140 & 93 & 1,143 & 0,287 & 0,597 & 23,3 & 48,6 & 74,9\% & 47,7\% \\
+5-6 & 7.751 & 113 & 1,458 & 0,319 & 0,610 & 24,7 & 47,3 & 78,1\% & 58,1\% \\
+6-7 & 7.371 & 86 & 1,167 & 0,393 & 0,554 & 29,0 & 40,8 & 66,3\% & 52,6\% \\
+7-8 & 7.050 & 92 & 1,305 & 0,414 & 0,611 & 29,2 & 43,1 & 68,3\% & 53,2\% \\
+8-9 & 6.759 & 60 & 0,888 & 0,455 & 0,760 & 30,8 & 51,3 & 48,7\% & 14,5\% \\
+9-10 & 6.477 & 49 & 0,757 & 0,495 & 0,584 & 32,1 & 37,8 & 34,5\% & 22,9\% \\
+10-15 & 6.213 & 218 & 3,509 & 2,198 & 2,549 & 136,6 & 158,4 & 37,3\% & 27,3\% \\
+15-24 & 4.738 & 171 & 3,609 & 2,210 & 2,707 & 104,7 & 128,2 & 38,8\% & 25,0\% \\
+\end{longtable}
+}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\textwidth]{media/image2.png}
+\caption{Tasso di Personal Foul per secondo, per secondi dall'inizio dell'azione: squadra sotto negli ultimi 2 minuti, resto della partita e squadra in vantaggio. Le fasce 10-15 e 15-24 s sono divise per la loro larghezza (5 e 9 secondi).}
+\end{figure}
+
+La Tabella 3.6 somma le fasce fino a soglie diverse, per vedere come cambierebbe la quota intenzionale con una regola più stretta o più larga dei 5 secondi.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\caption{Quota intenzionale al variare della soglia (somme delle fasce fino alla soglia).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Falli inclusi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (vantaggio)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (vantaggio)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Soglia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Falli inclusi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (resto)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attesi (vantaggio)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Quota intenz. (vantaggio)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+3 s & 869 & 92,8 & 89,3\% & 189,4 & 78,2\% \\
+4 s & 987 & 114,8 & 88,4\% & 237,5 & 75,9\% \\
+5 s & 1.080 & 138,1 & 87,2\% & 286,1 & 73,5\% \\
+6 s & 1.193 & 162,8 & 86,4\% & 333,4 & 72,1\% \\
+8 s & 1.371 & 221,0 & 83,9\% & 417,3 & 69,6\% \\
+\end{longtable}
+
+Con la soglia di 5 secondi i Personal Foul aggiunti sono 1.080. Con il resto della partita come riferimento i falli normali attesi sono 138,1 e quelli intenzionali stimati 941,9, cioè l'87,2\%; con la squadra in vantaggio gli attesi sono 286,1 e gli intenzionali 793,9, cioè il 73,5\%. Gli stessi conti dicono anche quanta parte dei falli intenzionali non etichettati venga recuperata dalla definizione estesa. Oltre i 5 secondi i Personal Foul osservati sono 789: con il resto della partita come riferimento gli attesi sono 387,1 e i falli intenzionali rimasti fuori dalla definizione estesa circa 402, quindi la definizione estesa ne recupera il 70,1\%; con la squadra in vantaggio come riferimento gli attesi sono 506,9, quelli rimasti fuori circa 282 e la quota recuperata è del 73,8\%.
+
+I due riferimenti sbagliano in direzioni opposte. Il resto della partita sottostima i falli normali di fine partita, perché negli ultimi minuti si commettono più falli rapidi anche senza volerlo: nella fascia 0-1 secondi la squadra in vantaggio ha un tasso di 0,796 contro 0,410, cioè 1,94 volte tanto. L'87\% è quindi una stima per eccesso. La squadra in vantaggio, al contrario, a volte fa fallo apposta (ad esempio per spendere il fallo senza conseguenze prima del bonus): sovrastima i falli normali, e il 74\% è una stima per difetto. \textbf{Tra il 74\% e l'87\% dei Personal Foul aggiunti dalla definizione estesa è quindi intenzionale}; il resto, tra il 13\% e il 26\%, sono falli normali inclusi per errore (12,8\% e 26,5\%).
+
+L'eccesso non si azzera di colpo, ma cala gradualmente. Con il resto della partita come riferimento la quota intenzionale è dell'89-92\% fino a 2 secondi, dell'87\% tra 2 e 3, dell'81\% tra 3 e 4, del 75-78\% tra 4 e 6, del 66-68\% tra 6 e 8 e del 49\% tra 8 e 9. Alla luce di questa gradualità, l'individuazione di un confine temporale netto comporta inevitabilmente un compromesso tra sensibilità e precisione nella classificazione.
+
+La classificazione adottata nel play-by-play incide dunque in modo sostanziale sul conteggio degli eventi: la definizione stretta sottostima i falli intenzionali, mentre la definizione estesa ne recupera la maggior parte, al costo di includere alcuni falli normali.
+

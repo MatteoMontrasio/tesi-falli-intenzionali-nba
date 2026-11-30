@@ -1,0 +1,58 @@
+\chapter{Introduzione}
+
+Quando una squadra si trova in svantaggio, sono diverse le strategie che si possono adottare per provare a recuperare: si può provare a velocizzare il gioco, diminuendo il più possibile la durata delle proprie azioni offensive, si può provare a recuperare velocemente il pallone o a indurre gli avversari a una palla persa, pressando a tutto campo, oppure si può ricorrere ai falli intenzionali.
+
+Durante una partita di pallacanestro, il tempo è una risorsa molto importante: negli ultimi minuti di una partita equilibrata, la squadra in vantaggio cerca di consumare il cronometro, facendo durare ogni azione il più possibile, così, se il tempo rimasto è poco, la squadra in svantaggio rischia di non riavere la palla abbastanza volte per poter recuperare; il fallo intenzionale serve proprio a cambiare questa dinamica. Concedere due tiri liberi all'avversario commettendo fallo appena possibile, infatti, permette a chi insegue di fermare il cronometro, riducendo drasticamente la durata del possesso della squadra in vantaggio e riottenendo immediatamente il possesso della palla; la speranza è che questi tiri liberi vengano sbagliati e che, una volta tornata in possesso del pallone, la squadra riesca in pochi secondi a fare canestro, in modo che pian piano si riesca a recuperare tutto lo svantaggio.
+
+Dal punto di vista tattico, questa scelta configura quindi un trade-off tra i punti concessi ai tiri liberi e il numero di possessi residui a disposizione per tentare la rimonta. Con uno svantaggio piccolo e molto tempo a disposizione, anche difendendo normalmente si può riuscire a recuperare, mentre con uno svantaggio più ampio e poco tempo a disposizione difendere normalmente significherebbe lasciare all'avversario la possibilità di consumare il cronometro, il che renderebbe impossibile una rimonta.
+
+Per ogni svantaggio esiste dunque, in teoria, un momento a partire dal quale il fallo diventa la scelta migliore. Franklin H. J. Kenter, nell'articolo ``An Analysis of the Basketball Endgame: When to Foul When Trailing and Leading'' \parencite*{kenter2015}, ha studiato il problema con un modello del finale di partita e ne ha ricavato una regola approssimata: la squadra sotto di p punti dovrebbe iniziare a fare fallo quando restano t(p) = 13,82 + 10,32 × p secondi o meno (30 secondi per uno svantaggio di 1 o 2 punti), regola che in questa tesi è chiamata soglia di Kenter.
+
+Il fallo intenzionale di fine partita va distinto da altri falli tattici, tra i quali il più noto è il cosiddetto ``Hack-a-Shaq'' (tattica nata proprio per fermare il famoso Shaquille O'Neal), il fallo ripetuto su un giocatore che tira male i liberi; può avvenire in qualsiasi momento della partita e può servire ad abbassare il rendimento offensivo dell'avversario, a togliere fiducia al giocatore mandato in lunetta o anche a mettere fuori ritmo i suoi compagni. Un altro esempio è il fallo intenzionale commesso dalla squadra in vantaggio quando si trova sopra di 3 punti negli ultimissimi secondi di partita (``foul up 3''): facendo fallo, si concedono 2 tiri liberi (anche se venissero segnati entrambi la squadra resterebbe in vantaggio di un punto) e si toglie all'avversario la possibilità di pareggiare con un tiro da 3.
+
+Per poter comprendere appieno questa analisi è necessario conoscere alcuni aspetti del regolamento NBA, a partire dalle diverse tipologie di falli e dalle penalità che comportano. Esistono infatti molteplici tipologie di falli, ognuna delle quali comporta una penalità diversa per chi commette il fallo: esistono i falli su tiro, i falli offensivi, i falli commessi lontano dalla palla, quelli tecnici e i flagrant, i falli intenzionali e i comuni falli difensivi.
+
+I falli comuni non vengono puniti sempre allo stesso modo: la penalità dipende infatti da quanti falli di squadra sono già stati commessi nel periodo. È proprio qui che entra in gioco il concetto del bonus: in ogni quarto, ciascuna squadra può commettere quattro falli di squadra senza ulteriori penalità \parencite[regola 12-B, sezione V]{nbaregole}, dal quinto in poi la situazione cambia. Fino al quarto fallo, un fallo comune viene punito solo con una rimessa in favore dell'avversario, che mantiene il possesso, mentre dal quinto si entra in bonus e ogni fallo comune è sanzionato con due tiri liberi. Nei supplementari il limite è di tre falli, quindi il bonus scatta dal quarto, mentre i falli offensivi e tecnici non contano tra i falli di squadra (paragrafo 3.2). Negli ultimi due minuti di ogni periodo vale una regola in più: la squadra che non ha ancora raggiunto il limite può commettere un solo fallo senza penalità, e dal successivo concede i liberi anche se fino a quel momento ne aveva commessi meno di quattro; il conteggio riparte poi da zero in ogni periodo, supplementari compresi.
+
+Un altro aspetto da tenere in considerazione è che i falli intenzionali si dividono a loro volta in tre categorie: il Personal Take Foul è il fallo commesso apposta per fermare l'azione, senza tentare di giocare la palla, ed è punito come un fallo comune, ossia con una rimessa se l'avversario non è ancora in bonus, due tiri liberi altrimenti. L'Away from Play Foul è invece il fallo intenzionale commesso lontano dalla palla negli ultimi due minuti del quarto quarto e dei supplementari, per esempio su un giocatore senza palla che tira male i liberi, così da mandare in lunetta lui al posto del compagno che ha il pallone; per scoraggiare questa pratica la regola lo punisce con un tiro libero, che può essere tirato da qualsiasi giocatore in campo, e con il possesso che resta alla squadra che lo subisce (regola 12-B, sezione X), e poiché lascia la palla all'attacco non serve a riprenderla ed è quindi escluso dall'analisi. Il Transition Take Foul, infine, è il fallo che interrompe un contropiede: dalla stagione 2022-23 \parencite{nba2022} è punito con un tiro libero e il possesso che torna all'avversario, ma la penalità non si applica negli ultimi due minuti del quarto quarto e dei supplementari, dove fermare il gioco con un fallo resta consentito, e per questo motivo nella finestra temporale studiata dalla tesi il Transition Take Foul non compare mai.
+
+La distinzione tra un Personal Take Foul e un normale Personal Foul è affidata a chi compila il play-by-play e può quindi essere soggettiva e non sempre perfetta: come si vedrà successivamente, molti falli intenzionali sono registrati come semplici Personal Foul.
+
+Alla luce di queste premesse, la tesi risponde a tre domande.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Quando e quanto spesso}, negli ultimi due minuti, le squadre in svantaggio fanno fallo intenzionale? Con quali conseguenze immediate (tiri liberi concessi) e con quale esito finale?
+\item
+  \textbf{Quanto si discosta il comportamento reale dalla soglia di Kenter?} Le squadre iniziano a fare fallo prima, nel momento indicato o dopo? E quante non lo fanno affatto pur trovandosi nella situazione in cui la teoria lo consiglierebbe?
+\item
+  \textbf{Da quali variabili dipende la scelta} di iniziare a fare fallo in un possesso (tempo rimasto, svantaggio, bonus, stagione, supplementari), e quanto bene modelli di classificazione diversi riescono a prevederla?
+\end{enumerate}
+
+L'impostazione dell'analisi è di tipo descrittivo e predittivo: l'obiettivo non è stimare l'effetto causale del fallo sull'esito dell'incontro, bensì documentare le scelte effettive delle squadre e valutarne la prevedibilità.
+
+\section{Contributo e struttura della tesi}
+
+Sebbene Kenter confronti le probabilità di vittoria previste dal proprio modello con i dati reali, il suo lavoro non misura con quale frequenza le squadre rispettino effettivamente la soglia ottimale. Il presente elaborato colma questa lacuna analizzando quattro stagioni recenti e affrontando il problema riguardante le etichette dei falli nei dati \emph{play-by-play}. Al confronto con la soglia si aggiunge una parte predittiva: sei modelli di classificazione, valutati sulla capacità di prevedere la scelta di fare fallo.
+
+Il lavoro è articolato come segue:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Capitolo 2:} rassegna della letteratura di riferimento sul tema.
+\item
+  \textbf{Capitolo 3:} descrizione del dataset, procedura di ricostruzione del possesso e del \emph{bonus}, e presentazione delle due definizioni operative di fallo intenzionale.
+\item
+  \textbf{Capitolo 4:} analisi descrittiva dei dati.
+\item
+  \textbf{Capitolo 5:} confronto empirico tra il comportamento osservato delle squadre e la soglia teorica di Kenter.
+\item
+  \textbf{Capitolo 6:} presentazione, addestramento e confronto dei sei modelli predittivi.
+\item
+  \textbf{Capitolo 7:} sintesi dei risultati principali, discussione dei limiti dello studio e possibili sviluppi futuri.
+\end{itemize}
+
+Tutte le analisi sono state svolte in R \parencite{rcore2025}; per i modelli del capitolo 6 sono stati usati, tra gli altri, i pacchetti MASS e class \parencite{venables2002}. Il codice R e i sorgenti della tesi sono disponibili nel repository GitHub \url{https://github.com/MatteoMontrasio/tesi-falli-intenzionali-nba}.
