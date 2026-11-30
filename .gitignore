@@ -1,0 +1,21 @@
+# File di lavoro di R
+.RData
+.Rhistory
+.Rproj.user/
+
+# Dati scaricati e risultati intermedi (si rigenerano con gli script)
+codice/dati/
+codice/risultati_descrittiva/
+codice/risultati_kenter/
+codice/risultati_modelli/
+
+# File temporanei di LaTeX
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.log
+*.out
+*.run.xml
+*.toc
+*.synctex.gz
